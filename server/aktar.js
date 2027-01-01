@@ -13,8 +13,9 @@ const nice = (s) => s.replace(/\s+/g, ' ').split(' ').map((w) => (/^[A-Zİ]{4,}$
 export function partOf(...texts) {
   for (const t of texts) {
     const w = ` ${words(t)} `; if (w === '  ') continue; const exact = PARTS.find((p) => words(p.name) === w.trim()); if (exact) return exact.key;
+    const central = / (merkezi kilit|central lock|zentralverriegelung)/.test(w); if (central && !/ (kapi|kapisi|door) /.test(w)) return 'merkezi_kilit';
     if (/ (bagaj|trunk|tailgate|boot)|arka kapak/.test(w)) return 'bagaj_kilidi'; if (/ (kaput|hood|bonnet)/.test(w)) return 'kaput_kilidi';
-    if (/ (surgulu|surgu) /.test(w) || / arka /.test(w) && / (kapi|kapisi) /.test(w) || / rear door /.test(w)) return 'arka_kapi_kilidi'; if (/ on /.test(w) && / (kapi|kapisi) /.test(w) || / front door /.test(w)) return 'on_kapi_kilidi';
+    if (/ (surgulu|surgu) /.test(w) || / arka /.test(w) && / (kapi|kapisi) /.test(w) || / rear door /.test(w)) return 'arka_kapi_kilidi'; if (/ on /.test(w) && / (kapi|kapisi) /.test(w) || / front door /.test(w)) return 'on_kapi_kilidi'; if (central) return 'merkezi_kilit';
   }
   return '';
 }

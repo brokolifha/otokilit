@@ -5,7 +5,7 @@ import { studio } from './studio.js';
 
 const calm = matchMedia('(prefers-reduced-motion: reduce)').matches;
 // Her parça için bakış yönü (derece): 0 = tam önden, 90 = yandan, 180 = arkadan
-const VIEW = { on_kapi_kilidi: [112, 6], arka_kapi_kilidi: [122, 6], bagaj_kilidi: [148, 8], kaput_kilidi: [32, 12] };
+const VIEW = { on_kapi_kilidi: [112, 6], arka_kapi_kilidi: [122, 6], bagaj_kilidi: [148, 8], kaput_kilidi: [32, 12], merkezi_kilit: [128, 12] };
 export const COLORS = { Lacivert: '#152f5c', Gümüş: '#a9b0b5', Kırmızı: '#8d0f15', Beyaz: '#e9ebeb', Siyah: '#15181a' };
 
 export async function startScene({ canvas, stage, spots, tag, label, onPick, onTouch, onBusy, onZoom }) {
@@ -24,7 +24,7 @@ export async function startScene({ canvas, stage, spots, tag, label, onPick, onT
   canvas.style.touchAction = 'pan-y'; // yatay sürükleme aracı döndürür, dikey sürükleme sayfayı kaydırır
 
   let rise = 0, shift = () => {}; // başlık küçülünce araç yukarı kayar
-  let focus = null, far = 9, zoom = 1, dirty = true, visible = true, raf = 0, selected = null, hovered = null, tween = null, last = 0;
+  let focus = null, far = 9, zoom = 1, dirty = true, visible = true, raf = 0, selected = null, all = null, hovered = null, tween = null, last = 0;
   const rad = THREE.MathUtils.degToRad, home = () => new THREE.Vector3(0, B?.spec.y ?? .62, 0);
   const place = (az, pol) => cam.position.setFromSphericalCoords(far * zoom, pol, az).add(ctl.target);
   const angles = () => new THREE.Spherical().setFromVector3(cam.position.clone().sub(ctl.target));
@@ -55,16 +55,18 @@ export async function startScene({ canvas, stage, spots, tag, label, onPick, onT
     const w = W, h = H;
     for (const s of buttons) {
       s.p.spot.getWorldPosition(v); n.copy(cam.position).sub(v).normalize(); const face = n.dot(s.n) > .22;
-      v.project(cam); s.b.style.transform = `translate(${((v.x + 1) / 2) * w}px, ${((1 - v.y) / 2) * h}px)`; s.b.classList.toggle('away', !face || (s.p === selected && s.p.target === 1));
+      v.project(cam); s.b.style.transform = `translate(${((v.x + 1) / 2) * w}px, ${((1 - v.y) / 2) * h}px)`; s.b.classList.toggle('away', !face || (s.p === selected && s.p.target === 1) || lit(s.p));
     }
     const p = selected; tag.hidden = !p; if (!p) return; // seçilen kilidin üstünde ad ve fiyat
     p.lock.getWorldPosition(v).project(cam); const half = tagW / 2 + 10, x = ((v.x + 1) / 2) * w, y = ((1 - v.y) / 2) * h, cx = Math.min(w - pad - half, Math.max(half, x));
     tag.style.transform = `translate(${cx}px, ${Math.max(y, wide() ? 150 : 132)}px)`; tag.style.setProperty('--dx', `${x - cx}px`);
   }
+  // Merkezi kilit tek parça değildir: kapılar kapalı kalır, motorların durduğu yerler parlar
+  const lit = (p) => (all ? all.includes(p) : p === selected);
   const paint = () => {
     for (const p of B.paints) p.color.copy(color);
-    for (const p of B.parts) { p.lock.visible = p === selected; if (p.paint) p.paint.emissiveIntensity = p === hovered && p !== selected ? .07 : 0; }
-    for (const s of buttons) s.b.setAttribute('aria-pressed', s.p === selected);
+    for (const p of B.parts) { p.lock.visible = lit(p); if (p.paint) p.paint.emissiveIntensity = p === hovered && p !== selected ? .07 : 0; }
+    for (const s of buttons) s.b.setAttribute('aria-pressed', lit(s.p));
     wake();
   };
   const render = () => { if (room) { renderer.getDrawingBufferSize(room.size.value); room.veil.value = .9 * (1 - .35 * rise); } renderer.render(scene, cam); };
@@ -72,7 +74,7 @@ export async function startScene({ canvas, stage, spots, tag, label, onPick, onT
     want = kind; if (kind === now3d) return; onBusy(true); let next; try { next = await loadCar(kind); } finally { if (want === kind) onBusy(false); }
     await renderer.compileAsync(next.car, cam, scene); next.car.traverse((o) => { if (o.isMesh) for (const t of Object.values(o.material)) if (t?.isTexture) renderer.initTexture(t); }); // ilk dönüşte takılmasın
     if (want !== kind || kind === now3d) return;
-    const first = !B; if (B) scene.remove(B.car); B = next; now3d = kind; selected = hovered = null; scene.add(B.car); shadow.scale.set(B.spec.len / 4.9, kind === 'otomobil' ? 1 : 1.12, 1);
+    const first = !B; if (B) scene.remove(B.car); B = next; now3d = kind; selected = all = hovered = null; scene.add(B.car); shadow.scale.set(B.spec.len / 4.9, kind === 'otomobil' ? 1 : 1.12, 1);
     for (const p of B.parts) { p.value = p.target = 0; pose(p); }
     zoom = 1; focus = null; onZoom(1); tween = null; const a = angles(); ctl.target.copy(home()); makeSpots(); resize(); place(a.theta, a.phi);
     if (!first && !calm) canvas.animate([{ opacity: 0, transform: 'translateX(4%)' }, { opacity: 1, transform: 'none' }], { duration: 480, easing: 'cubic-bezier(.2,.8,.3,1)' });
@@ -131,15 +133,17 @@ export async function startScene({ canvas, stage, spots, tag, label, onPick, onT
       tween = { a, d: tween ? tween.a.theta + tween.d - a.theta : 0, phi: tween ? tween.phi : a.phi, t: 0, slow: .45, z0: zoom, z1: to, p0: ctl.target.clone(), p1: home().lerp(focus && selected ? focus : home(), (1 - to) * 1.7) };
       onZoom(to); wake();
     },
-    clear() { selected = focus = null; if (!B) return; for (const p of B.parts) p.target = 0; paint(); },
+    glow(boot) { if (!B || !all) return; all = B.parts.filter((p) => (boot ? p.part === 'bagaj_kilidi' : p.part !== 'kaput_kilidi')); selected = all.find((p) => p.side !== 'sag') ?? all[0]; paint(); },
+    clear() { selected = focus = all = null; if (!B) return; for (const p of B.parts) p.target = 0; paint(); },
     select(part, side) {
-      const p = B.parts.find((x) => x.part === part && (x.side === side || !x.side)) ?? B.parts.find((x) => x.part === part); if (!p) return;
-      const same = p === selected; for (const x of B.parts) x.target = x === p ? 1 : 0;
+      if (!B) return; const many = part === 'merkezi_kilit', was0 = all; all = many ? B.parts.filter((x) => x.part !== 'kaput_kilidi') : null;
+      const p = many ? B.parts[0] : B.parts.find((x) => x.part === part && (x.side === side || !x.side)) ?? B.parts.find((x) => x.part === part); if (!p) return;
+      const same = p === selected && !was0 === !many; for (const x of B.parts) x.target = x === p && !many ? 1 : 0;
       selected = p; ctl.autoRotate = false;
       if (!same) {
         const [deg, el] = VIEW[part], a = angles(); let to = rad(90) - rad(deg) * (p.side === 'sol' ? -1 : 1); if (!p.side) to = Math.cos(a.theta) < 0 ? rad(90) + rad(deg) : to; // ortadaki parçaya en yakın taraftan bak
         const d = THREE.MathUtils.euclideanModulo(to - a.theta + Math.PI, 2 * Math.PI) - Math.PI, was = p.value; // kamera, parça açıkken kilidin duracağı yere yaklaşır
-        p.value = 1; pose(p); B.car.updateMatrixWorld(true); const at = p.lock.getWorldPosition(new THREE.Vector3()); p.value = was; pose(p);
+        if (!many) p.value = 1; pose(p); B.car.updateMatrixWorld(true); const at = p.lock.getWorldPosition(new THREE.Vector3()); p.value = was; pose(p);
         tween = { a, d, phi: rad(90 - el), t: 0, z0: zoom, z1: 1, p0: ctl.target.clone(), p1: home() }; focus = at; onZoom(1);
       }
       paint();

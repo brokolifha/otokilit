@@ -1,7 +1,7 @@
 process.env.DB_FILE = ':memory:'; process.env.PANEL_YOLU = 'gizli-adres-1';
 import test from 'node:test';
 import assert from 'node:assert/strict';
-const { app } = await import('./app.js');
+const { app } = await import('./app.js'), { partOf } = await import('./aktar.js');
 const srv = app.listen(0); await new Promise((r) => srv.once('listening', r));
 const base = `http://127.0.0.1:${srv.address().port}/api`; let jar = '';
 const call = async (method, path, body, h = {}) => {
@@ -52,7 +52,8 @@ test('uyumluluk yıl aralığı ve tip taşır, katalog araştırmaya göre geli
   const c = (await call('GET', '/catalog')).body, gen = (n) => c.models.find((m) => m.name === n), mk = (f) => call('POST', '/admin/products', { part: 'on_kapi_kilidi', name: 'F10', fitments: [f] });
   const at = async (part, n, y, v = '') => (await call('GET', `/products?part=${part}&models=${gen(n).id}`)).body.filter((p) => p.oe && p.fitments.some((f) => (f.y1 ?? gen(n).y1) <= y && y <= (f.y2 ?? gen(n).y2 ?? 9999) && (!v || !f.variant || f.variant === v))).map((p) => p.oe.split(',')[0]);
   assert.deepEqual(await at('bagaj_kilidi', 'A3 8P', 2006, '5 kapı / Sportback'), ['8P4827505C']); assert.deepEqual(await at('bagaj_kilidi', 'A3 8P', 2011, '5 kapı / Sportback'), ['8K9827505A']);
-  assert.deepEqual(await at('bagaj_kilidi', 'Polo 9N', 2005, 'Hatchback'), ['6Q6827505E', '3B0959781C']);
+  assert.deepEqual(await at('bagaj_kilidi', 'Polo 9N', 2005, 'Hatchback'), ['6Q6827505E']);
+  assert.deepEqual(await at('merkezi_kilit', 'Polo 9N', 2005), ['3B0959781C']); assert.deepEqual(await at('merkezi_kilit', 'Transporter T4', 1995), ['7D0959781A']);
   for (const m of c.models) assert.ok(m.series, m.name); assert.equal(gen('Golf 8').series, 'Golf'); assert.equal(c.models.filter((m) => m.name === 'Passat B8').length, 1); assert.ok(!gen('A4'));
   const x = gen('A4 B8').id; assert.equal((await mk({ model_id: x, y1: 2016, y2: 2010 })).status, 400); assert.equal((await mk({ model_id: x, y1: 10 })).status, 400); assert.equal((await mk({ model_id: 99999 })).status, 400);
   const id = (await mk({ model_id: x, y1: 2010, y2: 2014, variant: 'Vakumsuz', sure: false })).body.id; assert.deepEqual((await call('GET', '/admin/all')).body.products.find((p) => p.id === id).fitments, [{ model_id: x, y1: 2010, y2: 2014, variant: 'Vakumsuz', sure: 0 }]);
@@ -81,4 +82,7 @@ test('şifre özeti siteye sızmaz, yanlış şifre sınırlanır', async () => 
   assert.ok(!JSON.stringify((await call('GET', '/catalog')).body).includes('_password'));
   jar = ''; for (let i = 0; i < 8; i++) assert.equal((await call('POST', '/login', { password: 'yanlis' })).status, 401);
   assert.equal((await call('POST', '/login', { password: 'uzunsifre1' })).status, 429);
+});
+test('merkezi kilit türü Excel metninden tanınır', () => {
+  for (const [t, part] of [['Merkezi kilit motoru', 'merkezi_kilit'], ['MERKEZİ KİLİT MOTORU BAGAJ', 'merkezi_kilit'], ['Merkezi kilit kapı aktüatörü', 'merkezi_kilit'], ['Merkezi kilit ön kapı aktüatörü', 'on_kapi_kilidi'], ['Bagaj kilit motoru', 'bagaj_kilidi'], ['Kapı kilidi', '']]) assert.equal(partOf(t), part, t);
 });

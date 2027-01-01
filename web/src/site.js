@@ -13,7 +13,7 @@ const photo = (src, alt, cls = 'pic') => el('span', { className: cls }, el('img'
 let body = 'otomobil', data = null, pick = null, scene = null, req = 0;
 
 /* ---- araç ve fiyat sorgusu ---- */
-const ICON = { on_kapi_kilidi: 'M4 20V9l6-5h9v16zM4 11h15M14 14h3', arka_kapi_kilidi: 'M5 20V4h8l6 6v10h-4a4 4 0 0 0-4 0zM5 11h14M8 14h3', bagaj_kilidi: 'M3 17V9l5-4h13v12zM3 11h18M10 14h4', kaput_kilidi: 'M3 18v-5l5-3h13v8zM8 10 18 4M10 15h4' };
+const ICON = { on_kapi_kilidi: 'M4 20V9l6-5h9v16zM4 11h15M14 14h3', arka_kapi_kilidi: 'M5 20V4h8l6 6v10h-4a4 4 0 0 0-4 0zM5 11h14M8 14h3', bagaj_kilidi: 'M3 17V9l5-4h13v12zM3 11h18M10 14h4', kaput_kilidi: 'M3 18v-5l5-3h13v8zM8 10 18 4M10 15h4', merkezi_kilit: 'M8 11h8v6H8zM10 11V9a2 2 0 0 1 4 0v2M5 6a9 9 0 0 0 0 13M19 6a9 9 0 0 1 0 13' };
 for (const p of PARTS) {
   const b = el('button', { className: 'chip', type: 'button', onclick: () => choose(p.key, p.sided ? pick?.side || 'sol' : '') }); b.dataset.part = p.key; b.setAttribute('aria-pressed', 'false');
   b.innerHTML = `<svg viewBox="0 0 24 24" aria-hidden="true"><path d="${ICON[p.key]}"/></svg><span></span>`; $('parts').append(b);
@@ -26,7 +26,7 @@ const currentCars = () => (!$('modelYear').value ? [] : inSeries().filter((m) =>
 function setBody(kind) {
   if (kind !== body) touched(); body = kind; for (const b of $('bodies').children) b.setAttribute('aria-pressed', b.dataset.body === kind);
   names(); if (pick) $('partTitle').textContent = label(pick.part, pick.side);
-  return scene?.setBody(kind).then(() => { if (body === kind && pick) scene.select(pick.part, pick.side); }).catch(() => { $('hint').textContent = 'Bu araç yüklenemedi. Parçayı listeden seçebilirsiniz.'; });
+  return scene?.setBody(kind).then(() => { if (body === kind && pick) { scene.select(pick.part, pick.side); scene.glow(boot); } }).catch(() => { $('hint').textContent = 'Bu araç yüklenemedi. Parçayı listeden seçebilirsiniz.'; });
 }
 for (const [k, t] of Object.entries(BODIES)) {
   const b = el('button', { type: 'button', textContent: t, onclick: () => { if (k === body) return; const c = currentCars(); if (c.length && !c.some((m) => m.body === k)) { $('model').value = ''; onModel(); } setBody(k); prices(); } });
@@ -50,8 +50,9 @@ function question(key, title, options) {
   const row = el('div', { className: 'pills' }, ...[...options, [UNSURE, 'Emin değilim']].map(([v, t]) => { const b = el('button', { type: 'button', textContent: t, onclick: async () => { answers[key] = v; if (key === 'car') answers.type = ''; await prices(); $('results').querySelector(`[data-q="${key}"][aria-pressed=true]`)?.focus({ preventScroll: true }); } }); b.dataset.q = key; b.setAttribute('aria-pressed', answers[key] === v); return b; }));
   row.setAttribute('role', 'group'); row.setAttribute('aria-label', title); box.append(row); return box;
 }
+let boot = false; const glow = (v) => { boot = v; scene?.glow(v); };
 async function prices() {
-  const id = ++req, year = currentYear(); let cars = currentCars(); tag(); if (!data) return;
+  const id = ++req, year = currentYear(); let cars = currentCars(); tag(); if (!cars.length) glow(false); if (!data) return;
   if (!pick) return message(cars.length ? 'Şimdi araçtan veya listeden bir kilit seçin.' : 'Araçtaki kilit simgelerine dokunun ya da yukarıdan seçin. Sonra aracınızı belirtin.');
   if (!$('model').value) return message('Aracınıza uyan kilidi görmek için marka, model ve yıl seçin.');
   if (!$('modelYear').value) return message('Aynı modelin kilidi yıla göre değişir. Model yılını seçin.');
@@ -72,10 +73,12 @@ async function prices() {
     if (answers.type !== UNSURE) narrow((f) => !f.variant || f.variant === answers.type);
   } else answers.type = '';
   const open = [answers.car, answers.type].includes(UNSURE) || !year, chosen = cars.find((m) => String(m.id) === answers.car) ?? (cars.length === 1 ? cars[0] : null);
+  if (pick.part === 'merkezi_kilit') glow(list.length > 0 && list.every((p) => /bagaj/i.test(p.info))); // motor yalnızca bagajdaysa kapılar parlamasın
   if (list[0]?.price != null) tag(list.length > 1 ? `${money(list[0].price)} ve üzeri` : money(list[0].price));
   if (innerWidth < 940) requestAnimationFrame(() => $('results').scrollIntoView({ block: 'nearest', behavior: 'smooth' }));
   const name = [$('brand').selectedOptions[0].text, chosen?.name ?? $('model').value, year && `${year} model`, ![UNSURE, OTHER, ''].includes(answers.type) && answers.type].filter(Boolean).join(' '), wa = whatsapp(`Merhaba, ${name} için ${lower(label(pick.part, pick.side))} hakkında bilgi almak istiyorum.`);
-  if (!list.length) return $('results').replaceChildren(...asks, el('p', { className: 'muted', textContent: 'Bu araç için kayıtlı ürün yok. Kilidin üzerindeki numarayı bize yazın, bulalım.' }), ...(wa ? [wa] : []));
+  const motor = pick.part !== 'merkezi_kilit' && pick.part !== 'kaput_kilidi' && items.some((p) => p.part === 'merkezi_kilit' && p.fitments.some((f) => { const m = car(f); return m && (!year || covers(f, m, year)); })) ? [el('button', { className: 'btn quiet', type: 'button', textContent: 'Merkezi kilit motoruna bak', onclick: () => choose('merkezi_kilit') })] : [];
+  if (!list.length) return $('results').replaceChildren(...asks, el('p', { className: 'muted', textContent: 'Bu araç için kayıtlı ürün yok. Kilidin üzerindeki numarayı bize yazın, bulalım.' }), ...motor, ...(wa ? [wa] : []));
   let doubt = false;
   const rows = list.map((p, i) => {
     const f = p.fitments.find((x) => x.sure) ?? p.fitments[0], check = !p.universal && !f.sure; doubt ||= check;
@@ -85,7 +88,7 @@ async function prices() {
   });
   const many = list.filter((p) => p.oe || p.alt).length > 1;
   $('results').replaceChildren(...asks, ...(open || many || doubt ? [el('p', { className: 'note', textContent: open ? 'Kesin sonuç için kilidin üzerindeki parça numarasını aşağıdakilerle karşılaştırın.' : many ? 'Bu araçta birden fazla kilit tipi var. Kilidinizin üzerindeki numarayla eşleşeni seçin.' : 'Almadan önce kilidin üzerindeki parça numarasını bize yazın, uyumu teyit edelim.' })] : []), ...rows,
-    ...(data.settings.price_note && list.some((p) => p.price != null) ? [el('p', { className: 'note', textContent: data.settings.price_note })] : []), ...(wa ? [wa] : []));
+    ...(data.settings.price_note && list.some((p) => p.price != null) ? [el('p', { className: 'note', textContent: data.settings.price_note })] : []), ...motor, ...(wa ? [wa] : []));
 }
 const waNumber = () => { let n = (data?.settings.whatsapp ?? '').replace(/\D/g, ''); if (n.length === 11 && n[0] === '0') n = `9${n}`; else if (n.length === 10) n = `90${n}`; return n; };
 const waLink = (text) => `https://wa.me/${waNumber()}?text=${encodeURIComponent(text)}`;
@@ -113,7 +116,7 @@ function fitLines(p) {
   return [...by].map(([k, y]) => [k, y.join(', ')]);
 }
 const fitText = (p) => { if (p.fits) return p.fits; if (p.universal) return 'Tüm araçlar'; const n = [...new Set(p.fitments.map((f) => { const m = carOf(f.model_id); return m ? `${short(makeOf(m))} ${m.name}` : ''; }).filter(Boolean))]; return n.length > 4 ? `${n.slice(0, 3).join(', ')} ve ${n.length - 3} araç daha` : n.join(', '); };
-const kindOf = (p) => (p.part === 'bagaj_kilidi' ? 'Bagaj' : p.part === 'kaput_kilidi' ? 'Kaput' : 'Kapı');
+const kindOf = (p) => (p.part === 'bagaj_kilidi' ? 'Bagaj' : p.part === 'kaput_kilidi' ? 'Kaput' : p.part === 'merkezi_kilit' ? 'Merkezi' : 'Kapı');
 function pills(box, key, list) {
   $(box).replaceChildren(...[['', 'Tümü'], ...list].map(([v, t]) => { const b = el('button', { type: 'button', textContent: t, onclick: () => { show[key] = v; show.all = 0; for (const x of $(box).children) x.setAttribute('aria-pressed', x === b); drawGrid(); } }); b.setAttribute('aria-pressed', show[key] === v); return b; }));
 }
@@ -155,7 +158,7 @@ async function loadCatalog() {
   try { items = await get('/api/katalog'); } catch { $('count').textContent = 'Ürünler alınamadı. Sayfayı yenileyin.'; return; }
   for (const p of items) { const ms = p.fitments.map((f) => carOf(f.model_id)).filter(Boolean); p.brands = new Set(ms.map((m) => String(m.brand_id))); p.words = bare(`${p.name} ${p.fits} ${p.oe} ${p.alt} ${p.maker} ${ms.map((m) => `${short(makeOf(m))} ${m.name} ${makeOf(m)} ${m.series}`).join(' ')}`); }
   const used = new Set(items.flatMap((p) => [...p.brands])), kinds = [...new Set(items.map(kindOf))];
-  $('urunler').hidden = !items.length; pills('kinds', 'kind', kinds.map((k) => [k, `${k} kilitleri`])); pills('makes', 'make', data.brands.filter((b) => used.has(String(b.id))).map((b) => [String(b.id), b.name])); drawGrid();
+  $('urunler').hidden = !items.length; pills('kinds', 'kind', kinds.map((k) => [k, k === 'Merkezi' ? 'Merkezi kilit' : `${k} kilitleri`])); pills('makes', 'make', data.brands.filter((b) => used.has(String(b.id))).map((b) => [String(b.id), b.name])); drawGrid();
 }
 loadCatalog();
 

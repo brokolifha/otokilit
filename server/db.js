@@ -69,3 +69,12 @@ if (version() < 4) {
 }
 // Sürüm 5: yan sanayi numarası ve Excel aktarımını geri alabilmek için aktarım numarası
 if (version() < 5) db.exec("BEGIN; ALTER TABLE products ADD COLUMN alt TEXT NOT NULL DEFAULT ''; ALTER TABLE products ADD COLUMN import_id INTEGER; ALTER TABLE models ADD COLUMN import_id INTEGER; ALTER TABLE brands ADD COLUMN import_id INTEGER; PRAGMA user_version = 5; COMMIT");
+// Sürüm 6: merkezi kilit motorları kendi bölümüne geçer. Panelden adı veya kilit türü değiştirilmiş kayda dokunulmaz.
+if (version() < 6) {
+  if (!fresh) backup('yedek-surum5.db');
+  db.exec('BEGIN'); try {
+    const move = db.prepare("UPDATE products SET part = 'merkezi_kilit', info = CASE WHEN info = '' THEN ? ELSE info END WHERE image = ? AND part = ? AND name = 'Merkezi kilit motoru'");
+    move.run('Ön, sürgülü ve arka kapılar', '/urunler/17.webp', 'on_kapi_kilidi'); move.run('Bagaj kapağı', '/urunler/18.webp', 'bagaj_kilidi');
+    db.exec("UPDATE products SET name = 'Ön kapı kilit aktüatörü' WHERE image = '/urunler/33.webp' AND name = 'Merkezi kilit kapı aktüatörü'; PRAGMA user_version = 6; COMMIT");
+  } catch (e) { db.exec('ROLLBACK'); throw e; }
+}
