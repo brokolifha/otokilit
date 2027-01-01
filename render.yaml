@@ -1,0 +1,21 @@
+# Render.com canlı önizleme ayarı. Ücretsiz planda disk kalıcı değildir: site her açılışta depodaki ürünlerle başlar.
+services:
+  - type: web
+    name: kilinet-oto-kilit
+    runtime: node
+    plan: free
+    region: frankfurt
+    buildCommand: npm ci --include=dev && npm run build
+    startCommand: npm start
+    healthCheckPath: /api/catalog
+    envVars:
+      - key: NODE_VERSION
+        value: 22.24.0
+      - key: TRUST_PROXY
+        value: "1"
+      - key: DEMO # arama motorlarında çıkmasın
+        value: "1"
+      - key: PANEL_YOLU # panelin gizli adresi, en az 8 karakter
+        sync: false
+      - key: PANEL_SIFRE # panel şifresi, en az 8 karakter
+        sync: false

@@ -1,0 +1,21 @@
+<!doctype html>
+<html lang="tr">
+<head>
+<meta charset="utf-8"><meta name="viewport" content="width=device-width, initial-scale=1"><meta name="robots" content="noindex">
+<title>Yönetim Paneli</title><link rel="icon" href="/ikon.svg" type="image/svg+xml"><link rel="stylesheet" href="./src/panel.css">
+</head>
+<body>
+<main id="login" class="login" hidden>
+  <form id="loginForm"><h1 id="loginTitle">Yönetim paneli</h1><p id="loginInfo" class="muted"></p>
+    <label>Şifre<input name="password" type="password" required autocomplete="current-password"></label>
+    <p class="err" role="alert"></p><button class="btn">Giriş yap</button></form>
+</main>
+<div id="app" hidden>
+  <header><strong>Yönetim paneli</strong><nav id="tabs"></nav><span><a href="/" target="_blank" rel="noopener">Siteyi aç</a><button class="btn quiet" id="logout" type="button">Çıkış</button></span></header>
+  <main id="view"></main>
+</div>
+<dialog id="dlg"><form method="dialog"></form></dialog>
+<div id="toast" role="status"></div>
+<script type="module" src="./src/panel.js"></script>
+</body>
+</html>

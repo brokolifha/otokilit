@@ -1,0 +1,11 @@
+// Bilgi merkezi soruları ve yanıtları
+export const FAQ = [
+  ['Kapı kilitleniyor ama açılmıyor, sorun nerede?', 'Kumandaya basınca motor sesi geliyor ama kilit açılmıyorsa genelde kapı içindeki kilit aktüatörü aşınmıştır. Hiç ses gelmiyorsa önce sigortayı ve kapı kablo geçişini kontrol ettirin. Tek kapıda görülen arıza çoğunlukla o kapının aktüatöründen, tüm kapılarda görülen arıza elektrik beslemesinden kaynaklanır.'],
+  ['Kapı içeriden açılmıyor, neden?', 'Arka kapılarda ilk bakılacak yer çocuk kilididir. Kapının yan yüzündeki küçük mandal veya anahtar yuvası kapalı konumdaysa kapı yalnızca dışarıdan açılır. Çocuk kilidi açıksa iç kol teli kopmuş veya yerinden çıkmış olabilir.'],
+  ['Kilit mandalı geri dönmüyor, kapı kapanmıyor.', 'Mandal kapı açıkken kapalı konuma geçmişse karşılığa oturmaz ve kapı geri teper. Kapı kolunu çekili tutup mandalı açık konuma getirin. Sık tekrarlıyorsa yay zayıflamış veya gres kurumuştur; temizlik ve yağlama yetmezse kilit değişmelidir.'],
+  ['Kapı kilidi ayarı nasıl yapılır?', 'Kapı zor kapanıyor veya rüzgâr sesi yapıyorsa direkteki karşılık parçasının yeri kaymış olabilir. Vidaları az gevşetip parçayı milim milim oynatarak ayarlanır. Önce eski yerini kalemle işaretleyin, her adımda kapıyı yavaşça kapatıp deneyin.'],
+  ['Merkezi kilit kendi kendine açılıp kapanıyor.', 'Aktüatörün içindeki konum anahtarı aşındığında araç kapının açık mı kapalı mı olduğunu anlayamaz ve kilidi tekrar tekrar çalıştırır. Arıza aküyü de boşaltabilir. Hangi kapıdan ses geldiğini bulun, o kapının aktüatörünü kontrol ettirin.'],
+  ['Kilit sert çalışıyor, ne kullanmalıyım?', 'Anahtar yuvasında toz grafit kullanın. Sıvı yağ toz tutar ve zamanla yuvayı tıkar. Kapı mandalı ve karşılığı için beyaz lityum gres uygundur.'],
+  ['Araç kumandayı görmüyor, kapıyı nasıl açarım?', 'Çoğu akıllı anahtarın içinde mekanik bir yedek anahtar bulunur. Kapı kolunun altındaki veya yanındaki kapağı çıkarıp bu anahtarla açabilirsiniz. Ardından kumanda pilini değiştirin.'],
+  ['Hangi kilidin aracıma uyduğunu nasıl anlarım?', 'En güvenli yol eski parçanın üzerindeki OE numarasıdır, örneğin 1K6 827 505 E. Numarayı ürün aramasına yazın. Parçaya ulaşamıyorsanız şasi numaranızı bize gönderin, doğru kilidi biz bulalım.'],
+];

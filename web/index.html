@@ -1,0 +1,105 @@
+<!doctype html>
+<html lang="tr">
+<head>
+<meta charset="utf-8"><meta name="viewport" content="width=device-width, initial-scale=1, viewport-fit=cover">
+<title>Kilinet Oto Kilit | Kapı, bagaj ve kaput kilitleri</title>
+<meta name="description" content="1996'dan beri oto kilit. VW, Audi, Skoda ve Seat başta olmak üzere OE uyumlu kapı ve bagaj kilitleri, kilit aktüatörleri. Araç üzerinde kilidi seçin, fiyatı görün.">
+<meta name="theme-color" content="#e4e7e9">
+<link rel="icon" href="/ikon.svg" type="image/svg+xml">
+<link rel="preload" as="fetch" href="/araclar/sedan.glb" crossorigin>
+<link rel="stylesheet" href="./src/site.css">
+</head>
+<body>
+<a class="skip" href="#urunler">Ürünlere geç</a>
+<header class="top" id="top">
+  <a class="brand" href="/"><img src="/logo.webp" width="393" height="295" alt="Kilinet"></a>
+  <nav id="nav" aria-label="Ana menü"><a href="#urunler">Ürünler</a><a href="#hakkimizda">Hakkımızda</a><a href="#bilgi">Bilgi merkezi</a><a href="#iletisim">İletişim</a></nav>
+  <a class="btn call" id="call" hidden><svg viewBox="0 0 24 24" aria-hidden="true"><path d="M5 4h4l2 5-2.5 1.5a11 11 0 0 0 5 5L15 13l5 2v4a2 2 0 0 1-2 2A15 15 0 0 1 3 6a2 2 0 0 1 2-2z"/></svg><span id="callText"></span></a>
+  <button class="burger" id="burger" type="button" aria-label="Menü" aria-expanded="false" aria-controls="nav"><i></i><i></i></button>
+</header>
+<main>
+<div class="layout" id="sorgu">
+  <section class="stage" id="stage" aria-label="3 boyutlu araç">
+    <div class="lead"><h1>Kilidi seçin, fiyatını görün.</h1><p class="hint" id="hint" role="status">Araç hazırlanıyor…</p></div>
+    <canvas id="car" aria-hidden="true"></canvas>
+    <div id="spots"></div>
+    <div class="tag" id="tag" hidden><span></span><b></b></div>
+    <div class="load" id="load" aria-hidden="true"></div>
+    <div class="zoom" role="group" aria-label="Yakınlaştırma"><button type="button" id="zoomIn" aria-label="Yakınlaştır"><svg viewBox="0 0 24 24" aria-hidden="true"><path d="M5 12h14M12 5v14"/></svg></button><button type="button" id="zoomOut" aria-label="Uzaklaştır" disabled><svg viewBox="0 0 24 24" aria-hidden="true"><path d="M5 12h14"/></svg></button></div>
+    <div class="tools">
+      <div class="bodies" id="bodies" role="group" aria-label="Araç tipi"></div>
+      <div class="colors" id="colors" role="group" aria-label="Araç rengi"></div>
+    </div>
+  </section>
+  <section class="panel" aria-label="Fiyat sorgulama">
+    <div class="parts" id="parts" role="group" aria-label="Kilit seçimi"></div>
+    <div class="ask">
+      <h2 id="partTitle">Hangi kilidi arıyorsunuz?</h2>
+      <div class="selects">
+        <label>Marka<select id="brand"><option value="">Marka seçin</option></select></label>
+        <label>Model<select id="model" disabled><option value="">Önce marka seçin</option></select></label>
+        <label class="wide">Model yılı<select id="modelYear" disabled><option value="">Önce model seçin</option></select></label>
+      </div>
+    </div>
+    <div id="results" class="results" aria-live="polite"></div>
+  </section>
+</div>
+
+<ul class="facts">
+  <li><b>1996</b><span>yılından beri yalnızca oto kilit</span></li>
+  <li><b>OE uyumlu</b><span>orijinal parça numarasıyla eşleşen kilitler</span></li>
+  <li><b>1 yıl garanti</b><span>kalite sorununda yenisi verilir</span></li>
+  <li><b>7/24 destek</b><span>telefon ve WhatsApp hattı</span></li>
+</ul>
+
+<section class="wrap products" id="urunler">
+  <div class="head"><h2>Ürünler</h2><p>VW, Audi, Skoda ve Seat için kapı ve bagaj kilitleri. Parça numaranızı biliyorsanız doğrudan arayın.</p></div>
+  <div class="filters">
+    <label class="search"><span>Parça numarası veya araç</span><input id="q" type="search" placeholder="1K6827505E veya Golf 5" autocomplete="off"></label>
+    <div class="pills" id="kinds" role="group" aria-label="Kilit türü"></div>
+    <div class="pills" id="makes" role="group" aria-label="Marka"></div>
+  </div>
+  <p class="count" id="count" role="status"></p>
+  <div class="grid" id="grid"></div>
+  <button class="btn quiet more" id="more" type="button" hidden>Tüm ürünleri göster</button>
+</section>
+
+<section class="about" id="hakkimizda">
+  <div class="wrap">
+    <h2>Kapıyı kapattığınızda duyduğunuz o tok ses bizim işimiz.</h2>
+    <div class="cols">
+      <p class="big">1996'da başladık. Kapı kilit aktüatörü, bagaj mandalı, kaput kilidi ve merkezi kilit sistemlerini tasarımdan satış sonrasına kadar tek çatı altında üretiyoruz.</p>
+      <dl>
+        <div><dt>Üretim</dt><dd>Basınçlı döküm, plastik enjeksiyon, talaşlı işleme ve elektronik geliştirme aynı tesiste yapılır. Hatlarda Japonya ve Tayvan'dan alınan otomatik ekipman çalışır.</dd></div>
+        <div><dt>Kalite</dt><dd>ISO 9001 ve 3C belgelerimiz var. Her üründe bir yıl garanti veriyoruz, kalite sorununda parçayı yenisiyle değiştiriyoruz.</dd></div>
+        <div><dt>Pazar</dt><dd>Üretimimizin büyük bölümü Avrupa'ya gidiyor. Yurt içinde ve yurt dışında parça markalarıyla uzun süreli çalışıyoruz.</dd></div>
+      </dl>
+    </div>
+  </div>
+</section>
+
+<section class="wrap know" id="bilgi">
+  <div class="head"><h2>Bilgi merkezi</h2><p>Kilit sorunlarında en sık sorulanlar. Yanıtı burada bulamazsanız bize yazın.</p></div>
+  <div class="faq" id="faq"></div>
+</section>
+
+<section class="contact" id="iletisim">
+  <div class="wrap">
+    <div><h2>Aradığınız kilidi birlikte bulalım.</h2><p>Aracınızı veya parça numaranızı yazın. Satış temsilcimiz 24 saat içinde size dönüş yapar.</p>
+      <a class="tel" id="tel" hidden></a><address id="contact"></address></div>
+    <form id="form">
+      <label>Ad soyad<input name="ad" autocomplete="name" required maxlength="80"></label>
+      <label>Telefon<input name="tel" type="tel" inputmode="tel" autocomplete="tel" required maxlength="25"></label>
+      <label>Mesajınız<textarea name="mesaj" rows="4" required maxlength="800" placeholder="Araç, model yılı ve aradığınız kilit"></textarea></label>
+      <button class="btn">WhatsApp'ta gönder</button>
+      <p class="small">Mesaj WhatsApp'ta hazır açılır, göndermeden önce görebilirsiniz.</p>
+    </form>
+  </div>
+</section>
+</main>
+<footer class="foot"><img src="/logo.webp" width="393" height="295" alt="" loading="lazy"><p>© <span id="year"></span> <span data-business>Kilinet Oto Kilit</span></p>
+  <p class="credit">3D araçlar: <a href="https://vinish.dev/free-3d-models/" rel="noopener" target="_blank">vinish.dev</a>, <a href="https://creativecommons.org/licenses/by/4.0/deed.tr" rel="noopener" target="_blank">CC BY 4.0</a>, uyarlandı</p><a href="/yonetim" id="panelLink" hidden>Yönetim</a></footer>
+<dialog id="sheet" aria-label="Ürün ayrıntısı"></dialog>
+<script type="module" src="./src/site.js"></script>
+</body>
+</html>
