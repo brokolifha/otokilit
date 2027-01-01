@@ -80,7 +80,7 @@ async function prices() {
   const rows = list.map((p, i) => {
     const f = p.fitments.find((x) => x.sure) ?? p.fitments[0], check = !p.universal && !f.sure; doubt ||= check;
     const why = p.universal ? 'Tüm araçlar' : `${[car(f).name, span(...years(f, car(f)))].filter(Boolean).join(', ')}${f.variant ? `, ${f.variant}` : ''}`;
-    const row = el('article', { className: 'item' }, p.image ? photo(p.image, '', 'thumb') : null, el('div', {}, el('b', { textContent: p.name }), el('p', { className: 'why', textContent: why }), check ? el('p', { className: 'check', textContent: 'Uyumu teyit edilmeli' }) : null, el('p', { textContent: [p.maker, p.oe && `OE ${p.oe}`, p.alt && `Yan sanayi ${p.alt}`, p.info].filter(Boolean).join('\n') })), el('span', { className: p.price == null ? 'price none' : 'price', textContent: p.price == null ? 'Fiyat sorun' : money(p.price) }));
+    const row = el('article', { className: 'item' }, p.image ? photo(p.image, '', 'thumb') : null, el('div', {}, el('b', { textContent: p.name }), el('p', { className: 'why', textContent: why }), check ? el('p', { className: 'check', textContent: 'Uyumu teyit edilmeli' }) : null, el('p', { textContent: [p.maker, p.oe && `OEM ${p.oe}`, p.alt && `Yan sanayi ${p.alt}`, p.info].filter(Boolean).join('\n') })), el('span', { className: p.price == null ? 'price none' : 'price', textContent: p.price == null ? 'Fiyat sorun' : money(p.price) }));
     row.style.animationDelay = `${i * 50}ms`; return row;
   });
   const many = list.filter((p) => p.oe || p.alt).length > 1;
@@ -130,7 +130,7 @@ function detail(p) {
   const d = $('sheet'), row = (t, v) => (v ? el('div', {}, el('dt', { textContent: t }), el('dd', { textContent: v })) : null);
   const x = el('button', { type: 'button', className: 'x', onclick: () => d.close() }); x.setAttribute('aria-label', 'Kapat'); x.innerHTML = '<svg viewBox="0 0 24 24" aria-hidden="true"><path d="m6 6 12 12M18 6 6 18"/></svg>';
   d.replaceChildren(x, p.image ? photo(p.image, p.name) : '', el('div', { className: 'body' }, el('h3', { textContent: p.name }), el('p', { className: p.price == null ? 'price none' : 'price', textContent: p.price == null ? 'Fiyat için bize yazın' : money(p.price) }),
-    el('dl', {}, p.fitments.length ? el('div', {}, el('dt', { textContent: 'Uyumlu araçlar' }), el('dd', {}, el('ul', { className: 'fits' }, ...fitLines(p).map(([n, y]) => el('li', {}, el('span', { textContent: n }), el('span', { textContent: y })))))) : row('Uyumlu araçlar', fitText(p)), row('OE numaraları', p.oe), row('Yan sanayi numaraları', p.alt), row('Üretici', p.maker), row('Not', p.info)),
+    el('dl', {}, p.fitments.length ? el('div', {}, el('dt', { textContent: 'Uyumlu araçlar' }), el('dd', {}, el('ul', { className: 'fits' }, ...fitLines(p).map(([n, y]) => el('li', {}, el('span', { textContent: n }), el('span', { textContent: y })))))) : row('Uyumlu araçlar', fitText(p)), row('OEM numaraları', p.oe), row('Yan sanayi numaraları', p.alt), row('Üretici', p.maker), row('Not', p.info)),
     el('div', { className: 'acts' }, whatsapp(`Merhaba, ${p.name} (${p.oe.split(',')[0] || fitText(p)}) hakkında bilgi almak istiyorum.`), el('button', { type: 'button', className: 'btn quiet', textContent: 'Araçta göster', onclick: () => { d.close(); $('sorgu').scrollIntoView({ behavior: 'smooth' }); choose(p.part, partByKey[p.part].sided ? 'sol' : '', true); } }))));
   d.showModal();
 }

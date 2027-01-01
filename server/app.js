@@ -94,7 +94,7 @@ const TABLES = {
     const price = b.price === '' || b.price == null ? null : Number(b.price);
     if (price !== null && !(price >= 0 && price < 1e8)) throw new Bad('Fiyat geçerli bir sayı olmalı.');
     const image = text(b.image, 'Görsel', { max: 80 }); if (image && !/^\/(urunler|gorsel)\/[\w-]+\.(webp|jpg|png)$/.test(image)) throw new Bad('Görsel geçersiz.');
-    return { part: b.part, universal: b.universal ? 1 : 0, listed: b.listed ? 1 : 0, image, fits: text(b.fits, 'Uyumlu araçlar', { max: 300 }), oe: text(b.oe, 'OE numaraları', { max: 300 }), alt: text(b.alt, 'Yan sanayi numaraları', { max: 300 }), name: text(b.name, 'Ürün adı', { required: true }), maker: text(b.maker, 'Üretici', { max: 60 }), info: text(b.info, 'Açıklama', { max: 600 }), price, active: b.active === false || b.active === 0 ? 0 : 1 };
+    return { part: b.part, universal: b.universal ? 1 : 0, listed: b.listed ? 1 : 0, image, fits: text(b.fits, 'Uyumlu araçlar', { max: 300 }), oe: text(b.oe, 'OEM numaraları', { max: 300 }), alt: text(b.alt, 'Yan sanayi numaraları', { max: 300 }), name: text(b.name, 'Ürün adı', { required: true }), maker: text(b.maker, 'Üretici', { max: 60 }), info: text(b.info, 'Açıklama', { max: 600 }), price, active: b.active === false || b.active === 0 ? 0 : 1 };
   },
 };
 // Ürünün uyduğu kasa, yıl ve tipler ayrı tabloda durur. Yıl boşsa kasanın bütün yılları geçerlidir.

@@ -7,5 +7,5 @@ export const FAQ = [
   ['Merkezi kilit kendi kendine açılıp kapanıyor.', 'Aktüatörün içindeki konum anahtarı aşındığında araç kapının açık mı kapalı mı olduğunu anlayamaz ve kilidi tekrar tekrar çalıştırır. Arıza aküyü de boşaltabilir. Hangi kapıdan ses geldiğini bulun, o kapının aktüatörünü kontrol ettirin.'],
   ['Kilit sert çalışıyor, ne kullanmalıyım?', 'Anahtar yuvasında toz grafit kullanın. Sıvı yağ toz tutar ve zamanla yuvayı tıkar. Kapı mandalı ve karşılığı için beyaz lityum gres uygundur.'],
   ['Araç kumandayı görmüyor, kapıyı nasıl açarım?', 'Çoğu akıllı anahtarın içinde mekanik bir yedek anahtar bulunur. Kapı kolunun altındaki veya yanındaki kapağı çıkarıp bu anahtarla açabilirsiniz. Ardından kumanda pilini değiştirin.'],
-  ['Hangi kilidin aracıma uyduğunu nasıl anlarım?', 'En güvenli yol eski parçanın üzerindeki OE numarasıdır, örneğin 1K6 827 505 E. Numarayı ürün aramasına yazın. Parçaya ulaşamıyorsanız şasi numaranızı bize gönderin, doğru kilidi biz bulalım.'],
+  ['Hangi kilidin aracıma uyduğunu nasıl anlarım?', 'En güvenli yol eski parçanın üzerindeki OEM numarasıdır, örneğin 1K6 827 505 E. Numarayı ürün aramasına yazın. Parçaya ulaşamıyorsanız şasi numaranızı bize gönderin, doğru kilidi biz bulalım.'],
 ];

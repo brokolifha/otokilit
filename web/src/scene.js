@@ -23,7 +23,7 @@ export async function startScene({ canvas, stage, spots, tag, label, onPick, onT
   ctl.target.set(0, .62, 0);
   canvas.style.touchAction = 'pan-y'; // yatay sürükleme aracı döndürür, dikey sürükleme sayfayı kaydırır
 
-  let rise = 0, shift = () => {}; // başlık kaybolunca araç yukarı kayar
+  let rise = 0, shift = () => {}; // başlık küçülünce araç yukarı kayar
   let focus = null, far = 9, zoom = 1, dirty = true, visible = true, raf = 0, selected = null, hovered = null, tween = null, last = 0;
   const rad = THREE.MathUtils.degToRad, home = () => new THREE.Vector3(0, B?.spec.y ?? .62, 0);
   const place = (az, pol) => cam.position.setFromSphericalCoords(far * zoom, pol, az).add(ctl.target);
@@ -36,7 +36,7 @@ export async function startScene({ canvas, stage, spots, tag, label, onPick, onT
     renderer.setPixelRatio(dpr); renderer.setSize(w, h, false); cam.aspect = w / h;
     const fit = 2 * Math.tan(rad(cam.fov / 2)), { len, h: tall } = B?.spec ?? { len: 4.9, h: 1.95 }; // aracın boyu ve yüksekliği kadraja sığsın
     far = Math.max(len / (fit * cam.aspect * (1 - pad / w)), (wide() ? 1.5 : 1.42) * tall / fit) + 1; resizeRoom(Math.max(17, far * 1.3)); // kamera hep dükkanın içinde kalır
-    shift = () => cam.setViewOffset(w, h, pad / 2, h * (wide() ? (tall > 3 ? -.015 : -.07) : -.05 + .05 * rise), w, h); shift(); place(a.theta, a.phi); cam.updateProjectionMatrix(); wake();
+    shift = () => cam.setViewOffset(w, h, pad / 2, h * (wide() ? (tall > 3 ? -.015 : -.07) : tall > 3 ? -.05 + .04 * rise : -.05), w, h); shift(); place(a.theta, a.phi); cam.updateProjectionMatrix(); wake();
   }
 
   const quality = (q) => { if (Math.abs(q - dpr) < .01) return; dpr = q; renderer.setPixelRatio(q); renderer.setSize(W, H, false); };
@@ -67,7 +67,7 @@ export async function startScene({ canvas, stage, spots, tag, label, onPick, onT
     for (const s of buttons) s.b.setAttribute('aria-pressed', s.p === selected);
     wake();
   };
-  const render = () => { if (room) { renderer.getDrawingBufferSize(room.size.value); room.veil.value = .9 * (1 - rise); } renderer.render(scene, cam); };
+  const render = () => { if (room) { renderer.getDrawingBufferSize(room.size.value); room.veil.value = .9 * (1 - .35 * rise); } renderer.render(scene, cam); };
   async function setBody(kind) {
     want = kind; if (kind === now3d) return; onBusy(true); let next; try { next = await loadCar(kind); } finally { if (want === kind) onBusy(false); }
     await renderer.compileAsync(next.car, cam, scene); next.car.traverse((o) => { if (o.isMesh) for (const t of Object.values(o.material)) if (t?.isTexture) renderer.initTexture(t); }); // ilk dönüşte takılmasın

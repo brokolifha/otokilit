@@ -16,9 +16,11 @@ h2 { font-size: clamp(2rem, 1.3rem + 2.6vw, 3.6rem); font-weight: 760; font-stre
 
 /* araç sahnesi */
 .stage { position: relative; height: 60svh; min-height: 430px; overflow: hidden; background: #d3d8da; }
-.lead { position: absolute; z-index: 1; top: 88px; left: var(--pad); right: 1rem; pointer-events: none; transition: opacity .35s, transform .35s; }
-.lead h1 { max-width: 13ch; font-size: clamp(1.95rem, 1.2rem + 2.7vw, 3.9rem); font-weight: 780; font-stretch: 116%; line-height: 1; }
-.hint { margin-top: .7rem; color: #3d454a; } .touched .lead { opacity: 0; transform: translateY(-10px); }
+.lead { --h: clamp(1.95rem, 1.2rem + 2.7vw, 3.9rem); position: absolute; z-index: 1; top: 88px; left: var(--pad); right: 1rem; pointer-events: none; }
+.lead h1 { max-width: 13ch; font-size: var(--h); font-weight: 780; font-stretch: 116%; line-height: 1; }
+.hint { margin-top: .7rem; color: #3d454a; }
+/* ilk dokunuştan sonra başlık tek satıra iner, araca yer açar */
+.touched .lead h1 { max-width: none; font-size: min(var(--h) * .6, 5vw); white-space: nowrap; animation: in .35s; } .touched .hint { margin-top: .4rem; }
 #car { position: absolute; inset: 0; width: 100%; height: 100%; display: block; opacity: 0; transition: opacity .7s; cursor: grab; } .ready #car { opacity: 1; } #car:active { cursor: grabbing; }
 .spot { position: absolute; top: 0; left: 0; width: 44px; height: 44px; margin: -22px; padding: 0; border: 0; background: none; display: grid; place-items: center; transition: opacity .2s; will-change: transform; }
 .spot i { position: relative; width: 28px; height: 28px; border-radius: 50%; background: var(--orange); box-shadow: 0 0 0 5px #ff6a0038, 0 3px 10px #0b1a1f55; display: grid; place-items: center; transition: scale .18s, box-shadow .18s; }
@@ -91,10 +93,11 @@ details p { max-width: 66ch; padding-bottom: 1.4rem; color: #3b4348; }
 #sheet .pic { max-width: 330px; margin-inline: auto; padding: 1.5rem; } #sheet .body { padding: 0 1.4rem 1.5rem; display: grid; gap: .8rem; align-content: start; } #sheet h3 { font-size: 1.7rem; font-stretch: 106%; padding-right: 2rem; } #sheet dl { display: grid; gap: .8rem; } #sheet dt { font-size: .875rem; color: var(--soft); } #sheet dd { margin: 0; font-weight: 600; overflow-wrap: anywhere; }
 .acts { display: flex; flex-wrap: wrap; gap: .6rem; margin-top: .5rem; } .x { position: absolute; z-index: 1; top: .7rem; right: .7rem; width: 44px; height: 44px; border: 0; border-radius: 50%; background: #eef0f1; display: grid; place-items: center; } .x svg { width: 20px; stroke: var(--ink); stroke-width: 2.4; stroke-linecap: round; }
 
-.no3d .stage { height: auto; min-height: 0; padding-bottom: 2.5rem; } .no3d .lead { position: static; padding: 96px var(--pad) 0; opacity: 1; } .no3d .tools, .no3d .tag, .no3d .load, .no3d #car { display: none; }
+.no3d .stage { height: auto; min-height: 0; padding-bottom: 2.5rem; } .no3d .lead { position: static; padding: 96px var(--pad) 0; } .no3d .tools, .no3d .tag, .no3d .load, .no3d #car { display: none; }
 @supports (animation-timeline: view()) { @media (prefers-reduced-motion: no-preference) { .head, .about h2, .cols > *, .contact .wrap > * { animation: up both cubic-bezier(.2, .8, .3, 1); animation-timeline: view(); animation-range: entry 0% entry 55%; } @keyframes up { from { opacity: .001; transform: translateY(36px); } } } }
 
 @media (max-width: 939px) {
+  .touched .lead { top: 81px; } .ready.touched .hint { display: none; } .tag { margin-top: -40px; } .tag::before { height: 24px; }
   .burger { display: grid; } .call { margin-left: auto; } .top { gap: .5rem; padding-right: .6rem; }
   .top nav { position: absolute; top: 72px; left: 0; right: 0; display: none; flex-direction: column; padding: .5rem calc(var(--pad) - .85rem) 1.2rem; background: #fffffff7; box-shadow: 0 18px 30px #0b1a1f26; } .open nav { display: flex; } .top nav a { font-size: 1.25rem; padding-block: .85rem; }
 }
