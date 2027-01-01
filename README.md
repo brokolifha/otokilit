@@ -50,7 +50,7 @@ Oto kilit işletmesi için tanıtım ve fiyat sitesi. Satış yapmaz; müşteri 
 
 - **Akıcı 3B:** Hareket sırasında çözünürlük cihazın hızına göre ayarlanır, araç durunca tam netliğe döner. 3B kod ayrı yüklenir; form, fiyat ve ürünler onu beklemez.
 - **Yıla duyarlı uyumluluk:** Ürünler araçlara kasa, yıl aralığı ve tip ile bağlanır. Soru yalnızca yanıtı sonucu değiştirecekse çıkar.
-- **Kütüphanesiz Excel okuma:** `.xlsx` dosyası tarayıcının kendi `DecompressionStream` ve `DOMParser` araçlarıyla çözülür, dosya bilgisayardan çıkmaz.
+- **Kütüphanesiz Excel okuma:** `.xlsx` dosyası tarayıcının kendi `DecompressionStream` ve `DOMParser` araçlarıyla çözülür, dosyanın kendisi yüklenmez, yalnızca eşleştirilen satırlar sunucuya gider.
 - **Güvenlik:** Şifre `scrypt` ile özetlenir, oturum çerezi `HttpOnly` ve `SameSite=Strict`, hatalı girişler sınırlanır. Panel internetten yalnızca gizli adresle açılır.
 - **Veri güvenliği:** Veritabanı sürüm geçişlerinde önceki kayıtlar yedeklenir. Sunucu kuralları `node:test` ile sınanır.
 
