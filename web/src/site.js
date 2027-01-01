@@ -20,7 +20,7 @@ for (const p of PARTS) {
 }
 const names = () => { for (const b of $('parts').children) b.lastChild.textContent = nameOf(b.dataset.part); }; names();
 // Seçilen model ve yıla uyan kasalar. Yıl "bilmiyorum" ise modelin bütün kasaları.
-const inSeries = () => data?.models.filter((m) => m.brand_id === Number($('brand').value) && m.series === $('model').value) ?? [];
+const inSeries = () => data?.models.filter((m) => m.body === body && m.brand_id === Number($('brand').value) && m.series === $('model').value) ?? [];
 const currentYear = () => Number($('modelYear').value) || null;
 const currentCars = () => (!$('modelYear').value ? [] : inSeries().filter((m) => !currentYear() || covers(null, m, currentYear())));
 function setBody(kind) {
@@ -29,8 +29,19 @@ function setBody(kind) {
   return scene?.setBody(kind).then(() => { if (body === kind && pick) { scene.select(pick.part, pick.side); scene.glow(boot); } }).catch(() => { $('hint').textContent = 'Bu araç yüklenemedi. Parçayı listeden seçebilirsiniz.'; });
 }
 for (const [k, t] of Object.entries(BODIES)) {
-  const b = el('button', { type: 'button', textContent: t, onclick: () => { if (k === body) return; const c = currentCars(); if (c.length && !c.some((m) => m.body === k)) { $('model').value = ''; onModel(); } setBody(k); prices(); } });
+  const b = el('button', { type: 'button', textContent: t, onclick: () => changeBody(k) });
   b.dataset.body = k; b.setAttribute('aria-pressed', k === body); $('bodies').append(b);
+}
+// Araç tipi değişince listeler yalnızca o tipi gösterir. Marka o tipte de varsa seçili kalır, model yeniden seçilir.
+function changeBody(k) { if (k === body) return; const old = $('brand').value; setBody(k); fillBrands(old); }
+function fillBrands(keep = '') {
+  if (!data) return; const has = new Set(data.models.filter((m) => m.body === body).map((m) => m.brand_id)), list = data.brands.filter((b) => has.has(b.id));
+  $('brand').replaceChildren(new Option('Marka seçin', ''), ...list.map((b) => new Option(b.name, b.id))); $('brand').value = list.some((b) => String(b.id) === String(keep)) ? keep : ''; $('brand').onchange();
+}
+const KIND = { otomobil: ['otomobiller', 'Otomobil'], suv: ["SUV'lar", 'SUV'], ticari: ['ticari araçlar', 'Ticari'] };
+function others() {
+  const b = Number($('brand').value), n = (k) => new Set(data.models.filter((m) => m.body === k && (!b || m.brand_id === b)).map((m) => `${m.brand_id}|${m.series}`)).size, list = Object.keys(BODIES).filter((k) => k !== body && n(k));
+  $('others').hidden = !list.length; $('others').replaceChildren(el('span', { textContent: `Yalnızca ${KIND[body][0]}. Diğerleri:` }), ...list.map((k) => el('button', { type: 'button', textContent: b ? `${KIND[k][1]} (${n(k)})` : KIND[k][1], onclick: () => { changeBody(k); $('model').disabled ? $('brand').focus() : $('model').focus(); } })));
 }
 function choose(part, side = '', keep = false) {
   // Açık parçaya yeniden basınca kapanır ve seçim kalkar
@@ -95,7 +106,7 @@ const waLink = (text) => `https://wa.me/${waNumber()}?text=${encodeURIComponent(
 const whatsapp = (text) => (waNumber() ? el('a', { className: 'btn', target: '_blank', rel: 'noopener', textContent: "WhatsApp'tan sor", href: waLink(text) }) : null);
 
 $('brand').onchange = () => {
-  const id = Number($('brand').value), list = [...new Set(data.models.filter((m) => m.brand_id === id).map((m) => m.series))];
+  const id = Number($('brand').value), list = [...new Set(data.models.filter((m) => m.body === body && m.brand_id === id).map((m) => m.series))]; others();
   $('model').replaceChildren(new Option(!id ? 'Önce marka seçin' : list.length ? 'Model seçin' : 'Kayıtlı model yok', ''), ...list.map((n) => new Option(n, n)));
   $('model').disabled = !list.length; if (list.length === 1) $('model').selectedIndex = 1; onModel();
 };
@@ -104,11 +115,11 @@ function onModel() {
   $('modelYear').replaceChildren(new Option(gens.length ? 'Yıl seçin' : 'Önce model seçin', ''), ...[...set].sort((a, b) => b - a).map((y) => new Option(y, y)), ...(gens.length ? [new Option(set.size ? 'Yılını bilmiyorum' : 'Tüm yıllar', 'all')] : []));
   $('modelYear').disabled = !gens.length; if (gens.length && !set.size) $('modelYear').selectedIndex = 1; onYear();
 }
-function onYear() { answers.car = answers.type = ''; const c = $('modelYear').value ? currentCars() : inSeries(); if (c.length && !c.some((m) => m.body === body)) setBody(c[0].body); prices(); }
+function onYear() { answers.car = answers.type = ''; prices(); }
 $('model').onchange = onModel; $('modelYear').onchange = onYear;
 
 /* ---- ürün kataloğu ---- */
-let items = [], show = { kind: '', make: '', q: '', all: 0 };
+let items = [], show = { kind: '', make: '', type: '', q: '', all: 0 };
 const short = (n) => (n === 'Volkswagen' ? 'VW' : n), carOf = (id) => data.models.find((m) => m.id === id), makeOf = (m) => data.brands.find((b) => b.id === m.brand_id).name;
 // Ürünün uyduğu araçlar: her kasa ve tip bir satır, yıllar yan yana
 function fitLines(p) {
@@ -121,7 +132,7 @@ function pills(box, key, list) {
   $(box).replaceChildren(...[['', 'Tümü'], ...list].map(([v, t]) => { const b = el('button', { type: 'button', textContent: t, onclick: () => { show[key] = v; show.all = 0; for (const x of $(box).children) x.setAttribute('aria-pressed', x === b); drawGrid(); } }); b.setAttribute('aria-pressed', show[key] === v); return b; }));
 }
 function drawGrid() {
-  const q = bare(show.q), list = items.filter((p) => (!show.kind || kindOf(p) === show.kind) && (!show.make || p.brands.has(show.make)) && (!q || p.words.includes(q)));
+  const q = bare(show.q), list = items.filter((p) => (!show.kind || kindOf(p) === show.kind) && (p.universal || p.cars.some((m) => (!show.make || String(m.brand_id) === show.make) && (!show.type || m.body === show.type))) && (!q || p.words.includes(q)));
   const step = 3 * getComputedStyle($('grid')).gridTemplateColumns.split(' ').length, cut = list.slice(0, show.all ? step + show.all * 24 : step);
   $('count').textContent = items.length ? (list.length ? `${list.length} ürün` : 'Bu aramaya uyan ürün yok. Parça numaranızı bize yazın, bulalım.') : '';
   $('grid').replaceChildren(...cut.map((p) => el('button', { type: 'button', className: 'card', onclick: () => detail(p) }, p.image ? photo(p.image, '') : el('span', { className: 'pic' }), el('span', { className: 'txt' }, el('b', { textContent: p.name }), el('span', { textContent: fitText(p) }), el('small', { textContent: (p.oe || p.alt || '').split(',')[0] })), p.price != null ? el('strong', { textContent: money(p.price) }) : null)));
@@ -134,7 +145,7 @@ function detail(p) {
   const x = el('button', { type: 'button', className: 'x', onclick: () => d.close() }); x.setAttribute('aria-label', 'Kapat'); x.innerHTML = '<svg viewBox="0 0 24 24" aria-hidden="true"><path d="m6 6 12 12M18 6 6 18"/></svg>';
   d.replaceChildren(x, p.image ? photo(p.image, p.name) : '', el('div', { className: 'body' }, el('h3', { textContent: p.name }), el('p', { className: p.price == null ? 'price none' : 'price', textContent: p.price == null ? 'Fiyat için bize yazın' : money(p.price) }),
     el('dl', {}, p.fitments.length ? el('div', {}, el('dt', { textContent: 'Uyumlu araçlar' }), el('dd', {}, el('ul', { className: 'fits' }, ...fitLines(p).map(([n, y]) => el('li', {}, el('span', { textContent: n }), el('span', { textContent: y })))))) : row('Uyumlu araçlar', fitText(p)), row('OEM numaraları', p.oe), row('Yan sanayi numaraları', p.alt), row('Üretici', p.maker), row('Not', p.info)),
-    el('div', { className: 'acts' }, whatsapp(`Merhaba, ${p.name} (${p.oe.split(',')[0] || fitText(p)}) hakkında bilgi almak istiyorum.`), el('button', { type: 'button', className: 'btn quiet', textContent: 'Araçta göster', onclick: () => { d.close(); $('sorgu').scrollIntoView({ behavior: 'smooth' }); choose(p.part, partByKey[p.part].sided ? 'sol' : '', true); } }))));
+    el('div', { className: 'acts' }, whatsapp(`Merhaba, ${p.name} (${p.oe.split(',')[0] || fitText(p)}) hakkında bilgi almak istiyorum.`), el('button', { type: 'button', className: 'btn quiet', textContent: 'Araçta göster', onclick: () => { d.close(); $('sorgu').scrollIntoView({ behavior: 'smooth' }); if (p.cars.length && !p.cars.some((m) => m.body === body)) changeBody(p.cars[0].body); choose(p.part, partByKey[p.part].sided ? 'sol' : '', true); } }))));
   d.showModal();
 }
 $('sheet').onclick = (e) => { if (e.target === $('sheet')) $('sheet').close(); };
@@ -154,11 +165,14 @@ async function loadCatalog() {
   const s = data.settings; document.querySelector('[data-business]').textContent = s.business;
   if (s.phone) { const href = `tel:${s.phone.replace(/[^\d+]/g, '')}`; for (const [a, t] of [[$('call'), $('callText')], [$('tel'), $('tel')]]) { a.href = href; t.textContent = s.phone; a.hidden = false; } }
   $('contact').textContent = [s.address, s.hours].filter(Boolean).join('\n'); $('form').hidden = !waNumber();
-  $('brand').append(...data.brands.map((b) => new Option(b.name, b.id))); prices();
+  const https = (u) => /^https:\/\//.test(u); $('links').replaceChildren(...[s.email && [s.email, `mailto:${s.email}`], https(s.map) && ['Yol tarifi', s.map], s.instagram && ['Instagram', `https://www.instagram.com/${encodeURIComponent(s.instagram)}/`]].filter(Boolean).map(([t, href]) => el('a', { textContent: t, href, ...(https(href) ? { target: '_blank', rel: 'noopener' } : {}) })));
+  $('notice').textContent = s.notice ?? ''; $('notice').hidden = !s.notice; if (s.hide_prices) document.querySelector('.lead h1').textContent = 'Kilidi seçin, ürünü görün.';
+  const facts = [1, 2, 3, 4].map((i) => [s[`fact${i}`], s[`fact${i}_text`]]).filter(([t]) => t); if (s.fact1 !== undefined) { $('facts').replaceChildren(...facts.map(([t, x]) => el('li', {}, el('b', { textContent: t }), el('span', { textContent: x })))); $('facts').hidden = !facts.length; }
+  fillBrands($('brand').value);
   try { items = await get('/api/katalog'); } catch { $('count').textContent = 'Ürünler alınamadı. Sayfayı yenileyin.'; return; }
-  for (const p of items) { const ms = p.fitments.map((f) => carOf(f.model_id)).filter(Boolean); p.brands = new Set(ms.map((m) => String(m.brand_id))); p.words = bare(`${p.name} ${p.fits} ${p.oe} ${p.alt} ${p.maker} ${ms.map((m) => `${short(makeOf(m))} ${m.name} ${makeOf(m)} ${m.series}`).join(' ')}`); }
+  for (const p of items) { const ms = p.fitments.map((f) => carOf(f.model_id)).filter(Boolean); p.cars = ms; p.brands = new Set(ms.map((m) => String(m.brand_id))); p.words = bare(`${p.name} ${p.fits} ${p.oe} ${p.alt} ${p.maker} ${ms.map((m) => `${short(makeOf(m))} ${m.name} ${makeOf(m)} ${m.series}`).join(' ')}`); }
   const used = new Set(items.flatMap((p) => [...p.brands])), kinds = [...new Set(items.map(kindOf))];
-  $('urunler').hidden = !items.length; pills('kinds', 'kind', kinds.map((k) => [k, k === 'Merkezi' ? 'Merkezi kilit' : `${k} kilitleri`])); pills('makes', 'make', data.brands.filter((b) => used.has(String(b.id))).map((b) => [String(b.id), b.name])); drawGrid();
+  $('urunler').hidden = !items.length; pills('kinds', 'kind', kinds.map((k) => [k, k === 'Merkezi' ? 'Merkezi kilit' : `${k} kilitleri`])); pills('types', 'type', Object.entries(BODIES).filter(([k]) => items.some((p) => p.cars.some((m) => m.body === k)))); pills('makes', 'make', data.brands.filter((b) => used.has(String(b.id))).map((b) => [String(b.id), b.name])); drawGrid();
 }
 loadCatalog();
 

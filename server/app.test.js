@@ -74,6 +74,21 @@ test('Excel aktarımı: kayıtlı ürün atlanır, yeniler eklenir, geri alını
   const two = [{ oe: 'AYNI12345', alt: 'X-1000', part: 'Kaput', brand: 'Fiat', model: 'Egea' }, { oe: 'AYNI12345', alt: 'Y-2000', part: 'Kaput', brand: 'Fiat', model: 'Egea' }]; assert.equal((await imp(two)).body.count, 1); assert.equal((await imp(two, { match: 'both' })).body.count, 2);
   const k = jar; jar = ''; assert.equal((await imp(two)).status, 401); jar = k;
 });
+test('ayarlar: bağlantı ve e-posta denetlenir, fiyatlar gizlenince siteye gitmez', async () => {
+  const put = (b) => call('PUT', '/admin/settings', b), shop = async () => (await call('GET', '/catalog')).body;
+  assert.equal((await shop()).settings.fact1, '1996');
+  for (const b of [{ map: 'javascript:alert(1)' }, { map: 'https://ornek.com/x' }, { email: 'yok' }, { instagram: 'a/b c' }]) assert.equal((await put(b)).status, 400, JSON.stringify(b));
+  assert.equal((await put({ instagram: 'https://www.instagram.com/kilinet/?hl=tr', map: 'https://maps.app.goo.gl/abc', email: 'a@b.co', notice: 'Bayramda kapalıyız', hide_prices: '1' })).status, 200);
+  const c = await shop(); assert.equal(c.settings.instagram, 'kilinet'); assert.equal(c.settings.business, 'Kilinet Oto Kilit');
+  const egea = c.models.find((m) => m.name === 'Egea').id, price = async () => (await call('GET', `/products?part=kaput_kilidi&models=${egea}`)).body[0].price;
+  assert.equal(await price(), null); await put({ hide_prices: '' }); assert.equal(await price(), 1500);
+});
+test('Excel: yeni modelin araç tipi sütundan, addan veya elle gelir', async () => {
+  const rows = [{ n: 2, oe: 'TIP0001', brand: 'Nissan', model: 'Qashqai', part: 'Ön kapı kilidi' }, { n: 3, oe: 'TIP0002', brand: 'Nissan', model: 'Primastar', body: 'Hafif ticari', part: 'Ön kapı kilidi' }, { n: 4, oe: 'TIP0003', brand: 'Nissan', model: 'Micra', part: 'Ön kapı kilidi' }];
+  const p = (await call('POST', '/admin/import', { rows })).body; assert.deepEqual(p.models.map((m) => m.body), ['suv', 'ticari', 'otomobil']);
+  const r = (await call('POST', '/admin/import', { rows, save: true, bodies: { [p.models[2].key]: 'suv', yok: 'ucak' } })).body, ms = (await call('GET', '/catalog')).body.models;
+  assert.deepEqual(['Qashqai', 'Primastar', 'Micra'].map((n) => ms.find((m) => m.name === n).body), ['suv', 'ticari', 'suv']); await call('DELETE', `/admin/import/${r.id}`);
+});
 test('fotoğraf yüklemede yalnızca gerçek görsel kabul edilir', async () => {
   const up = async (b) => { const r = await fetch(`${base}/admin/images`, { method: 'POST', headers: { 'Content-Type': 'image/png', cookie: jar }, body: b }); return [r.status, await r.json()]; };
   assert.equal((await up(Buffer.from('<svg onload=alert(1)>')))[0], 400); const [st, j] = await up(Buffer.from('89504e470d0a1a0a00', 'hex')); assert.equal(st, 201); assert.match(j.image, /^\/gorsel\/[a-f0-9]{24}\.png$/);

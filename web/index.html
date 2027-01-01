@@ -6,7 +6,7 @@
 <meta name="description" content="1996'dan beri oto kilit. VW, Audi, Skoda ve Seat başta olmak üzere OEM uyumlu kapı ve bagaj kilitleri, kilit aktüatörleri. Araç üzerinde kilidi seçin, fiyatı görün.">
 <meta name="theme-color" content="#e4e7e9">
 <link rel="icon" href="/ikon.svg" type="image/svg+xml">
-<link rel="preload" as="fetch" href="/araclar/sedan.glb" crossorigin>
+<link rel="preload" as="fetch" href="/araclar/sedan.glb?v=2" crossorigin>
 <link rel="stylesheet" href="./src/site.css">
 </head>
 <body>
@@ -32,12 +32,14 @@
     </div>
   </section>
   <section class="panel" aria-label="Fiyat sorgulama">
+    <p class="notice" id="notice" hidden></p>
     <div class="parts" id="parts" role="group" aria-label="Kilit seçimi"></div>
     <div class="ask">
       <h2 id="partTitle">Hangi kilidi arıyorsunuz?</h2>
       <div class="selects">
         <label>Marka<select id="brand"><option value="">Marka seçin</option></select></label>
         <label>Model<select id="model" disabled><option value="">Önce marka seçin</option></select></label>
+        <div class="wide kindnote" id="others" hidden></div>
         <label class="wide">Model yılı<select id="modelYear" disabled><option value="">Önce model seçin</option></select></label>
       </div>
     </div>
@@ -45,7 +47,7 @@
   </section>
 </div>
 
-<ul class="facts">
+<ul class="facts" id="facts">
   <li><b>1996</b><span>yılından beri yalnızca oto kilit</span></li>
   <li><b>OEM uyumlu</b><span>orijinal parça numarasıyla eşleşen kilitler</span></li>
   <li><b>1 yıl garanti</b><span>kalite sorununda yenisi verilir</span></li>
@@ -57,6 +59,7 @@
   <div class="filters">
     <label class="search"><span>Parça numarası veya araç</span><input id="q" type="search" placeholder="1K6827505E veya Golf 5" autocomplete="off"></label>
     <div class="pills" id="kinds" role="group" aria-label="Kilit türü"></div>
+    <div class="pills" id="types" role="group" aria-label="Araç tipi"></div>
     <div class="pills" id="makes" role="group" aria-label="Marka"></div>
   </div>
   <p class="count" id="count" role="status"></p>
@@ -86,7 +89,7 @@
 <section class="contact" id="iletisim">
   <div class="wrap">
     <div><h2>Aradığınız kilidi birlikte bulalım.</h2><p>Aracınızı veya parça numaranızı yazın. Satış temsilcimiz 24 saat içinde size dönüş yapar.</p>
-      <a class="tel" id="tel" hidden></a><address id="contact"></address></div>
+      <a class="tel" id="tel" hidden></a><address id="contact"></address><p class="links" id="links"></p></div>
     <form id="form">
       <label>Ad soyad<input name="ad" autocomplete="name" required maxlength="80"></label>
       <label>Telefon<input name="tel" type="tel" inputmode="tel" autocomplete="tel" required maxlength="25"></label>
@@ -98,7 +101,7 @@
 </section>
 </main>
 <footer class="foot"><img src="/logo.webp" width="393" height="295" alt="" loading="lazy"><p>© <span id="year"></span> <span data-business>Kilinet Oto Kilit</span></p>
-  <p class="credit">3D araçlar: <a href="https://vinish.dev/free-3d-models/" rel="noopener" target="_blank">vinish.dev</a>, <a href="https://creativecommons.org/licenses/by/4.0/deed.tr" rel="noopener" target="_blank">CC BY 4.0</a>, uyarlandı</p><a href="/yonetim" id="panelLink" hidden>Yönetim</a></footer>
+  <p class="credit">3D araçlar: <a href="https://sketchfab.com/3d-models/bmw-m340i-74c378c8329e44b28b752e1bf530b1af" rel="noopener" target="_blank">carmodifier</a>, <a href="https://sketchfab.com/3d-models/mmc-generic-small-suv-car-5db696c6ed5d4bdc87905c1040fa072a" rel="noopener" target="_blank">MMC Works</a>, <a href="https://vinish.dev/free-3d-models/" rel="noopener" target="_blank">vinish.dev</a>, <a href="https://creativecommons.org/licenses/by/4.0/deed.tr" rel="noopener" target="_blank">CC BY 4.0</a>, uyarlandı</p><a href="/yonetim" id="panelLink" hidden>Yönetim</a></footer>
 <dialog id="sheet" aria-label="Ürün ayrıntısı"></dialog>
 <script type="module" src="./src/site.js"></script>
 </body>

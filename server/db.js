@@ -6,7 +6,7 @@ import { dirname, resolve } from 'node:path';
 import { seed, NOTE, HATCH } from './seed.js';
 import { addKatalog } from './katalog.js';
 import { toV4 } from './uyum.js';
-import { PARTS } from '../web/src/parts.js';
+import { PARTS, FACTS } from '../web/src/parts.js';
 
 const file = process.env.DB_FILE || resolve(import.meta.dirname, '../data/site.db');
 export const dataDir = file === ':memory:' ? resolve(tmpdir(), `kilinet-${process.pid}`) : dirname(file);
@@ -78,3 +78,5 @@ if (version() < 6) {
     db.exec("UPDATE products SET name = 'Ön kapı kilit aktüatörü' WHERE image = '/urunler/33.webp' AND name = 'Merkezi kilit kapı aktüatörü'; PRAGMA user_version = 6; COMMIT");
   } catch (e) { db.exec('ROLLBACK'); throw e; }
 }
+// Sonradan eklenen ayarların ilk değerleri; kayıtlı olana dokunmaz
+for (const [i, [a, b]] of FACTS.entries()) for (const [k, v] of [[`fact${i + 1}`, a], [`fact${i + 1}_text`, b]]) db.prepare('INSERT OR IGNORE INTO settings VALUES (?, ?)').run(k, v);

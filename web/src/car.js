@@ -2,17 +2,17 @@ import * as THREE from 'three';
 import { GLTFLoader } from 'three/examples/jsm/loaders/GLTFLoader.js';
 import { MeshoptDecoder } from 'three/examples/jsm/libs/meshopt_decoder.module.js';
 
-// Modeller: vinish.dev, CC BY 4.0 (tools/araclar.mjs ile hazırlandı). Ölçüler metre; model önü +Z, sol yanı +X.
+// Modeller CC BY 4.0: sedan ve SUV Sketchfab (tools/yeni-araclar.mjs), ticari vinish.dev (tools/araclar.mjs). Ölçüler metre; model önü +Z, sol yanı +X.
 // at: dokunma noktası, lock: açılan parçanın üstündeki kilidin yeri
 const L = (x, y, z) => [x, y, z], R = ([x, y, z]) => [-x, y, z];
 const pair = (part, nodes, at, lock) => [{ part, side: 'sol', nodes: [nodes[0]], at, lock }, { part, side: 'sag', nodes: [nodes[1]], at: R(at), lock: R(lock) }];
 export const CARS = {
   otomobil: { file: 'sedan', len: 4.9, h: 1.95, y: .6, parts: [
-    ...pair('on_kapi_kilidi', ['Door_FL', 'Door_FR'], L(.91, .86, -.11), L(.8, .8, -.17)), ...pair('arka_kapi_kilidi', ['Door_RL', 'Door_RR'], L(.92, .87, -1.06), L(.8, .87, -1.14)),
-    { part: 'bagaj_kilidi', side: '', nodes: ['Boot'], at: L(0, .84, -2.47), lock: L(0, .74, -2.36) }, { part: 'kaput_kilidi', side: '', nodes: ['Bonnet'], at: L(0, .78, 2.15), lock: L(0, .73, 2.05) }] },
+    ...pair('on_kapi_kilidi', ['Door_FL', 'Door_FR'], L(.97, .79, -.13), L(.88, .7, -.27)), ...pair('arka_kapi_kilidi', ['Door_RL', 'Door_RR'], L(.96, .84, -1.11), L(.87, .74, -1.16)),
+    { part: 'bagaj_kilidi', side: '', nodes: ['Boot'], at: L(0, .85, -2.27), lock: L(0, .66, -2.18) }, { part: 'kaput_kilidi', side: '', nodes: ['Bonnet'], at: L(0, .82, 2.2), lock: L(0, .76, 2.1) }] },
   suv: { file: 'suv', len: 5, h: 2.45, y: .85, parts: [
-    ...pair('on_kapi_kilidi', ['Door_FL', 'Door_FR'], L(.97, 1.05, -.02), L(.86, 1, -.08)), ...pair('arka_kapi_kilidi', ['Door_RL', 'Door_RR'], L(.97, 1.05, -.89), L(.86, 1.12, -.92)),
-    { part: 'bagaj_kilidi', side: '', nodes: ['Tailgate'], at: L(.66, 1.02, -2.17), lock: L(.7, 1.02, -2.08) }, { part: 'kaput_kilidi', side: '', nodes: ['Bonnet'], at: L(0, 1.1, 2.14), lock: L(0, 1.07, 2.03) }] },
+    ...pair('on_kapi_kilidi', ['Door_FL', 'Door_FR'], L(1, 1.13, -.06), L(.9, 1.02, -.24)), ...pair('arka_kapi_kilidi', ['Door_RL', 'Door_RR'], L(1, 1.15, -1.13), L(.9, 1.06, -1.2)),
+    { part: 'bagaj_kilidi', side: '', nodes: ['Tailgate'], at: L(0, 1, -2.42), lock: L(0, .84, -2.3) }, { part: 'kaput_kilidi', side: '', nodes: ['Bonnet'], at: L(0, 1.1, 2.25), lock: L(0, 1.03, 2.14) }] },
   ticari: { file: 'ticari', len: 6.2, h: 3.2, y: 1.15, parts: [
     ...pair('on_kapi_kilidi', ['Door_L', 'Door_R'], L(1.01, 1.1, .95), L(.93, 1.08, .53)),
     { part: 'arka_kapi_kilidi', side: 'sag', nodes: ['Sliding_Door'], at: L(-1.02, 1.06, -.2), lock: L(-.94, 1.06, .27) },
@@ -38,7 +38,7 @@ const loader = new GLTFLoader().setMeshoptDecoder(MeshoptDecoder);
 const cache = {};
 export const loadCar = (kind) => (cache[kind] ??= build(kind).catch((e) => { delete cache[kind]; throw e; }));
 async function build(kind) {
-  const spec = CARS[kind], { scene } = await loader.loadAsync(`/araclar/${spec.file}.glb`), car = new THREE.Group(), paints = [], solid = [];
+  const spec = CARS[kind], { scene } = await loader.loadAsync(`/araclar/${spec.file}.glb?v=2`), car = new THREE.Group(), paints = [], solid = [];
   scene.rotation.y = Math.PI / 2; car.add(scene); car.updateMatrixWorld(true);
   const dress = (m) => { const p = m.clone(); Object.assign(p, { metalness: .45, roughness: .36, clearcoat: 1, clearcoatRoughness: kind === 'suv' ? .16 : .04, side: THREE.DoubleSide }); p.emissive.set(0xffffff); p.emissiveIntensity = 0; paints.push(p); return p; };
   const parts = spec.parts.map((d) => {
@@ -47,7 +47,7 @@ async function build(kind) {
       return { h, home: h.position.clone(), axis: axis && new THREE.Vector3(...axis), rad: THREE.MathUtils.degToRad(deg ?? 0), slide };
     });
     const lock = lockModel(), h = hinges[0].h; lock.position.set(...d.lock).sub(h.position); h.add(lock);
-    if (d.side === 'sag') lock.rotation.y = Math.PI; if (d.part === 'kaput_kilidi') lock.rotation.set(0, Math.PI / 2, 0); if (d.part === 'bagaj_kilidi' && kind === 'otomobil') lock.rotation.set(0, -Math.PI / 2, 0);
+    if (d.side === 'sag') lock.rotation.y = Math.PI; if (d.part === 'kaput_kilidi') lock.rotation.set(0, Math.PI / 2, 0); if (d.part === 'bagaj_kilidi' && kind !== 'ticari') lock.rotation.set(0, -Math.PI / 2, 0);
     const spot = new THREE.Object3D(); spot.position.set(...d.at); scene.add(spot);
     let paint; for (const x of hinges) x.h.traverse((o) => { if (o.isMesh && !lock.children.includes(o)) { o.userData.part = d; if (o.material.name === 'Paint') { paint ??= dress(o.material); o.material = paint; } } });
     return { ...d, hinges, lock, spot, paint, value: 0, target: 0 };

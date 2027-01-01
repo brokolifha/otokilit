@@ -1,5 +1,5 @@
 import { readTable } from './excel.js';
-import { partByKey, PARTS } from './parts.js';
+import { partByKey, PARTS, BODIES } from './parts.js';
 import { span } from './uyum.js';
 // Sütun karşılıkları: [alan, ekrandaki adı, başlıkta aranan sözcükler, birden çok sütun bağlanabilir mi]
 const FIELDS = [
@@ -7,6 +7,7 @@ const FIELDS = [
   ['alt', 'Yan sanayi numarası', /yan ?sanayi(?!.*(marka|firma|uretici))|aftermarket|muadil|esdeger|capraz|cross|referans/, true],
   ['brand', 'Araç markası', /^(arac|oto|araba)? ?marka(si)?$|^brand$|^make$/],
   ['model', 'Araç modeli', /^(arac|oto|araba)? ?model(i|ler|leri)?$|^kasa|uyumlu|^arac(lar)?$|uygulama|kullanildigi/, true],
+  ['body', 'Araç tipi (otomobil, SUV, ticari)', /^(arac|tasit|oto) ?(tip|tipi|tur|turu|sinif|sinifi|segment|segmenti)$|^segment$/],
   ['years', 'Yıl veya yıl aralığı', /^(model )?(yil|yili|yillar|yillari|year|years)$|yil araligi|uretim yil/],
   ['y1', 'Başlangıç yılı', /(bas|ilk|from).*(yil|tarih|year)|yil.*(bas|ilk)|^(baslangic|from)$/],
   ['y2', 'Bitiş yılı', /(bit|son|to).*(yil|tarih|year)|yil.*(bit|son)|^(bitis|to)$/],
@@ -18,7 +19,7 @@ const FIELDS = [
   ['info', 'Açıklama', /aciklama|^not(lar)?$|detay|ozellik/, true],
 ];
 const ascii = (s) => String(s).toLocaleLowerCase('tr').replace(/[çğıöşü]/g, (c) => 'cgiosu'['çğıöşü'.indexOf(c)]).replace(/[^a-z0-9]+/g, ' ').trim();
-const guess = (h) => { const t = ascii(h); if (!t) return ''; return FIELDS.filter(([k]) => ['y1', 'y2', 'maker', 'alt'].includes(k)).concat(FIELDS).find(([, , re]) => re.test(t))?.[0] ?? ''; };
+const guess = (h) => { const t = ascii(h); if (!t) return ''; return FIELDS.filter(([k]) => ['y1', 'y2', 'maker', 'alt', 'body'].includes(k)).concat(FIELDS).find(([, , re]) => re.test(t))?.[0] ?? ''; };
 const letter = (i) => (i > 25 ? String.fromCharCode(64 + Math.floor(i / 26)) : '') + String.fromCharCode(65 + (i % 26));
 const many = (k) => FIELDS.find((f) => f[0] === k)?.[3];
 
@@ -75,7 +76,7 @@ export function excelView(root, { el, btn, field, select, api, toast, db, refres
       el('p', { className: 'muted', textContent: `${total} satır okundu. Aynı üründe birleşen satırlar tek ürün olur, araçları toplanır.` }), ...[
         more(`Eksik satırlar (${r.bad})`, r.badRows, (x) => rowLine(x, x.why), true), more(`Dikkat edilecekler (${r.notes.length})`, r.notes, (x) => rowLine(x, x.why), true),
         more(`Eklenecek ürünler (${r.count})`, r.samples, (x) => el('li', {}, el('b', { textContent: x.name }), el('span', { textContent: [partByKey[x.part].name, x.oe.length && `OEM ${x.oe.join(', ')}`, x.alt.length && `Yan sanayi ${x.alt.join(', ')}`, x.price != null && `₺${showPrice(x.price)}`].filter(Boolean).join(' · ') }), el('span', { className: 'muted', textContent: x.universal ? 'Tüm araçlar' : x.fits.map(car).join('; ') + (x.more ? ` ve ${x.more} araç daha` : '') })), true),
-        more(`Açılacak yeni modeller (${r.modelCount})`, r.models, (x) => el('li', {}, el('span', { textContent: car(x) }))), more(`Zaten kayıtlı satırlar (${r.same})`, r.sameRows, (x) => rowLine(x))].filter(Boolean),
+        more(`Açılacak yeni modeller (${r.modelCount}), araç tipini kontrol edin`, r.models, (x) => { const s = select(Object.entries(BODIES), x.body, { onchange: () => { (state.bodies ??= {})[x.key] = s.value; } }); s.setAttribute('aria-label', `${car(x)} araç tipi`); return el('li', { className: 'kind' }, el('span', { textContent: car(x) }), s); }, true), more(`Zaten kayıtlı satırlar (${r.same})`, r.sameRows, (x) => rowLine(x))].filter(Boolean),
       el('div', { className: 'go' }, r.count ? go : el('p', { textContent: 'Eklenecek yeni ürün yok.' }))); out.firstChild.scrollIntoView({ block: 'start', behavior: 'smooth' });
   }
 }

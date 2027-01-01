@@ -100,5 +100,5 @@ Depodaki `render.yaml`, [Render](https://render.com) için hazırdır: **New > B
 
 ## Kaynaklar
 
-- 3B araçlar: [vinish.dev](https://vinish.dev/free-3d-models/), [CC BY 4.0](https://creativecommons.org/licenses/by/4.0/deed.tr), uyarlandı. Sayfa altındaki kaynak bağlantısı kaldırılmamalıdır.
+- 3B araçlar: otomobil [carmodifier](https://sketchfab.com/3d-models/bmw-m340i-74c378c8329e44b28b752e1bf530b1af), SUV [MMC Works](https://sketchfab.com/3d-models/mmc-generic-small-suv-car-5db696c6ed5d4bdc87905c1040fa072a), ticari [vinish.dev](https://vinish.dev/free-3d-models/), [CC BY 4.0](https://creativecommons.org/licenses/by/4.0/deed.tr), uyarlandı. Sayfa altındaki kaynak bağlantıları kaldırılmamalıdır.
 - Arka plan: [Poly Haven](https://polyhaven.com/a/autoshop_01) `autoshop_01`, CC0.

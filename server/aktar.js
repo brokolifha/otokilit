@@ -1,4 +1,4 @@
-import { PARTS, partByKey } from '../web/src/parts.js';
+import { PARTS, partByKey, BODIES } from '../web/src/parts.js';
 import { parsePrice } from '../web/src/uyum.js';
 // Excel satırlarını ürüne çevirir. plan() hiçbir şey yazmaz; önizleme ve kayıt aynı planı kullanır.
 const ascii = (s) => String(s ?? '').toLocaleLowerCase('tr').replace(/[çğıöşüâîû]/g, (c) => 'cgiosuaiu'['çğıöşüâîû'.indexOf(c)]).normalize('NFD').replace(/[\u0300-\u036f]/g, '');
@@ -7,7 +7,10 @@ const key = (s) => words(s).replace(/ /g, '');
 const KNOWN = ['Alfa Romeo', 'Audi', 'BMW', 'Chery', 'Chevrolet', 'Citroen', 'Cupra', 'Dacia', 'Daewoo', 'DS', 'Fiat', 'Ford', 'Honda', 'Hyundai', 'Isuzu', 'Iveco', 'Jaguar', 'Jeep', 'Kia', 'Lada', 'Lancia', 'Land Rover', 'MAN', 'Mazda', 'Mercedes-Benz', 'MG', 'Mini', 'Mitsubishi', 'Nissan', 'Opel', 'Peugeot', 'Porsche', 'Renault', 'Rover', 'Saab', 'Seat', 'Skoda', 'Smart', 'Subaru', 'Suzuki', 'Tofaş', 'Toyota', 'Volkswagen', 'Volvo'];
 const ALIAS = { vw: 'volkswagen', volkswagon: 'volkswagen', wolkswagen: 'volkswagen', mercedes: 'mercedesbenz', mercedez: 'mercedesbenz', citroën: 'citroen', chevy: 'chevrolet' };
 const brandKey = (s) => { const k = key(s); return ALIAS[k] ?? k; };
-const VAN = /\b(transporter|caddy|caravelle|crafter|doblo|fiorino|ducato|transit|connect|courier|custom|kangoo|trafic|master|partner|berlingo|boxer|jumper|jumpy|expert|vito|sprinter|citan|combo|vivaro|movano|amarok)\b/, SUV = /\b(tiguan|touareg|duster|qashqai|tucson|sportage|kuga|captur|kadjar|x[1-7]|q[2-8]|g[lc][abcekls]|[2345]008)\b/;
+const VAN = /\b(transporter|caddy|caravelle|multivan|crafter|lt ?\d\d|doblo|fiorino|ducato|scudo|talento|fullback|transit|tourneo|connect|courier|custom|ranger|kangoo|express|trafic|master|partner|rifter|expert|traveller|boxer|bipper|berlingo|jumper|jumpy|nemo|vito|viano|sprinter|citan|combo|vivaro|movano|zafira life|amarok|dokker|proace|hiace|hilux|navara|np300|l200|l300|canter|h ?100|h ?1|h ?350|starex|staria|bongo|k2500|porter|daily|d max)\b/;
+const SUV = /\b(tiguan|touareg|t roc|t cross|taigo|tayron|duster|jogger|bigster|qashqai|juke|x trail|tucson|ix35|santa fe|kona|bayon|creta|sportage|sorento|stonic|niro|seltos|kuga|ecosport|puma|edge|captur|kadjar|koleos|austral|arkana|rafale|mokka|crossland|grandland|antara|captiva|trax|kamiq|karoq|kodiaq|yeti|arona|ateca|tarraco|formentor|terramar|rav4|c hr|chr|yaris cross|corolla cross|land cruiser|cr v|crv|hr v|hrv|zr v|cx ?\d+|asx|outlander|pajero|eclipse cross|vitara|jimny|s cross|forester|xv|renegade|compass|cherokee|wrangler|500x|aircross|evoque|range rover|discovery|freelander|defender|cayenne|macan|xc ?\d\d|tiggo ?\d?|omoda ?\d?|jaecoo ?\d?|t10x|x[1-7]|q[2-8]|g[lc][abcekls]?|glk|ml|[2345]008)\b/;
+// Araç tipi: önce dosyadaki sütun, yoksa model adından tahmin
+const bodyOf = (t, name) => { const x = ` ${words(t)} `, w = words(name); if (/ (suv|jip|jeep|4x4|arazi|crossover)/.test(x)) return 'suv'; if (/ (ticari|hafif ticari|minibus|kamyonet|panel ?van|van|pick ?up|kombi)/.test(x)) return 'ticari'; if (/ (oto|otomobil|binek|sedan|hatch|hatchback|hb|station|sw|coupe|cabrio)/.test(x)) return 'otomobil'; return VAN.test(w) ? 'ticari' : SUV.test(w) ? 'suv' : 'otomobil'; };
 const nice = (s) => s.replace(/\s+/g, ' ').split(' ').map((w) => (/^[A-Zİ]{4,}$/.test(w) ? w[0] + w.slice(1).replace(/İ/g, 'I').toLowerCase() : w)).join(' ').slice(0, 60);
 
 export function partOf(...texts) {
@@ -33,7 +36,7 @@ export function numbers(t) {
 }
 const fit300 = (list) => { let s = ''; for (const x of list) { const n = s ? `${s}, ${x}` : x; if (n.length > 300) break; s = n; } return s; };
 
-export function plan(db, { rows, part: fallback = '', match = 'oe' }) {
+export function plan(db, { rows, part: fallback = '', match = 'oe', bodies = {} }) {
   const q = (s) => db.prepare(s).all(), brands = new Map(q('SELECT id, name FROM brands').map((b) => [brandKey(b.name), { ...b, gens: [] }])), byId = new Map([...brands.values()].map((b) => [b.id, b])), gens = new Map();
   for (const m of q('SELECT id, brand_id, name, series, y1, y2 FROM models')) { const g = { ...m, brand: byId.get(m.brand_id) }; g.brand.gens.push(g); gens.set(m.id, g); }
   /* kayıtlı ürünlerin numaraları */
@@ -64,7 +67,7 @@ export function plan(db, { rows, part: fallback = '', match = 'oe' }) {
         t = t.replace(/\s+/g, ' ').trim(); const own = [...t.matchAll(/(?<!\d)(19[5-9]\d|20\d\d)(?!\d)/g)].length ? parseYears(t.replace(/^.*?(?=(?:19[5-9]\d|20\d\d))/, '')) : null; let yy = ys;
         if (own && words(t) !== String(own[0])) { t = t.replace(/[([]?\s*(\d\d?[./])?(19[5-9]\d|20\d\d)(?!\d).*$/, '').trim(); yy ??= own; }
         const w = words(t), h = heads.find((x) => w === x || w.startsWith(`${x} `)); if (h && brandKey(h) !== brandKey(brand) || h && w !== h) { brand = brandNames.get(brandKey(h)) ?? brand; t = t.split(/[\s-]+/).slice(h.split(' ').length).join(' '); }
-        if (!key(t)) continue; if (!brand) return fail('Marka yazmıyor.'); cars.push({ brand, text: t.slice(0, 60), ys: yy });
+        if (!key(t)) continue; if (!brand) return fail('Marka yazmıyor.'); cars.push({ brand, text: t.slice(0, 60), ys: yy, body: str('body', 60) });
       }
       if (!cars.length) return fail('Model yazmıyor.');
     }
@@ -83,17 +86,17 @@ export function plan(db, { rows, part: fallback = '', match = 'oe' }) {
   });
 
   /* 2. araçlar: kayıtlı kasalara bağla, olmayanı aç */
-  const fresh = { brands: [], models: [] }, make = (b, name, series, y1, y2) => { const g = { id: null, name, series, y1, y2, brand: b }; b.gens.push(g); fresh.models.push(g); return g; };
+  const fresh = { brands: [], models: [] }, make = (b, name, series, y1, y2, hint) => { const g = { id: null, name, series, y1, y2, brand: b, key: [b.name, name, y1, y2].join('|') }; g.body = Object.hasOwn(BODIES, bodies[g.key]) ? bodies[g.key] : bodyOf(hint, `${name} ${series}`); b.gens.push(g); fresh.models.push(g); return g; };
   for (const p of products) for (const c of p.cars) { const bk = brandKey(c.brand); if (!brands.has(bk)) { const b = { id: null, name: (brandNames.get(bk) ?? nice(c.brand)).slice(0, 60), gens: [] }; brands.set(bk, b); fresh.brands.push(b); } c.b = brands.get(bk); const k = `${bk}|${key(c.text)}`; if (!groups.has(k)) groups.set(k, []); groups.get(k).push(c); }
   for (const list of [...groups.values()].sort((a, b) => words(a[0].text).split(' ').length - words(b[0].text).split(' ').length)) {
-    const { b, text } = list[0], k = key(text), w = words(text), spans = list.map((c) => c.ys).filter(Boolean), starts = (n) => w.startsWith(`${words(n)} `);
+    const { b, text } = list[0], hint = list.find((c) => c.body)?.body, k = key(text), w = words(text), spans = list.map((c) => c.ys).filter(Boolean), starts = (n) => w.startsWith(`${words(n)} `);
     const exact = b.gens.find((g) => key(g.name) === k && key(g.series) !== k), longer = !exact && b.gens.filter((g) => key(g.name) !== key(g.series) && starts(g.name)).sort((x, y) => y.name.length - x.name.length)[0];
     const fitOn = (c, g, type) => { let y1 = null, y2 = null, sure = 1; if (c.ys) { const lo = Math.max(c.ys[0] ?? 0, g.y1 ?? 0), hi = Math.min(c.ys[1] ?? 9999, g.y2 ?? 9999); if (lo > hi) sure = 0; else { y1 = lo && lo !== g.y1 ? lo : null; y2 = hi < 9999 && hi !== g.y2 ? hi : null; } } (c.fits ??= []).push({ g, y1, y2, sure, variant: [type, c.type].filter(Boolean).join(', ').slice(0, 60) }); };
     if (exact || longer) { const g = exact || longer, rest = exact ? '' : text.split(/\s+/).slice(words(g.name).split(' ').length).join(' '); for (const c of list) fitOn(c, g, rest); continue; }
     let set = b.gens.filter((g) => key(g.series) === k);
-    if (!set.length) { const s = b.gens.map((g) => g.series).filter(starts).sort((x, y) => y.length - x.length)[0], lo = spans.map((x) => x[0]), hi = spans.map((x) => x[1]); set = [make(b, nice(text), s ?? nice(text), spans.length && lo.every(Boolean) ? Math.min(...lo) : null, spans.length && hi.every(Boolean) ? Math.max(...hi) : null)]; } else if (spans.length && set.every((g) => g.y1)) {
+    if (!set.length) { const s = b.gens.map((g) => g.series).filter(starts).sort((x, y) => y.length - x.length)[0], lo = spans.map((x) => x[0]), hi = spans.map((x) => x[1]); set = [make(b, nice(text), s ?? nice(text), spans.length && lo.every(Boolean) ? Math.min(...lo) : null, spans.length && hi.every(Boolean) ? Math.max(...hi) : null, hint)]; } else if (spans.length && set.every((g) => g.y1)) {
       const gaps = new Set(), known = [...set]; for (const [a, z] of spans) for (let y = a ?? z; y <= Math.max(z ?? NOW, a ?? 0); y++) if (!known.some((g) => g.y1 <= y && y <= (g.y2 ?? 9999))) gaps.add(y);
-      const ys = [...gaps].sort((x, y) => x - y); for (let i = 0; i < ys.length;) { let j = i; while (ys[j + 1] === ys[j] + 1) j++; set.push(make(b, set[0].series, set[0].series, ys[i], ys[j] >= NOW && spans.some((x) => x[1] === null) ? null : ys[j])); i = j + 1; }
+      const ys = [...gaps].sort((x, y) => x - y); for (let i = 0; i < ys.length;) { let j = i; while (ys[j + 1] === ys[j] + 1) j++; set.push(make(b, set[0].series, set[0].series, ys[i], ys[j] >= NOW && spans.some((x) => x[1] === null) ? null : ys[j], hint)); i = j + 1; }
     }
     for (const c of list) { const on = c.ys ? set.filter((g) => Math.max(c.ys[0] ?? 0, g.y1 ?? 0) <= Math.min(c.ys[1] ?? 9999, g.y2 ?? 9999)) : set; for (const g of on) fitOn(c, g, ''); if (!c.ys && set.length > 1) for (const f of c.fits) f.sure = 0; }
   }
@@ -104,7 +107,7 @@ export function plan(db, { rows, part: fallback = '', match = 'oe' }) {
 export function save(db, { products, fresh }) {
   const id = Date.now(), run = (s, ...v) => Number(db.prepare(s).run(...v).lastInsertRowid);
   for (const b of fresh.brands) b.id = run('INSERT INTO brands (name, import_id) VALUES (?, ?)', b.name, id);
-  for (const g of fresh.models) { const w = words(g.name); g.id = run('INSERT INTO models (brand_id, name, series, y1, y2, body, import_id) VALUES (?, ?, ?, ?, ?, ?, ?)', g.brand.id, g.name, g.series, g.y1, g.y2, VAN.test(w) ? 'ticari' : SUV.test(w) ? 'suv' : 'otomobil', id); }
+  for (const g of fresh.models) g.id = run('INSERT INTO models (brand_id, name, series, y1, y2, body, import_id) VALUES (?, ?, ?, ?, ?, ?, ?)', g.brand.id, g.name, g.series, g.y1, g.y2, g.body, id);
   for (const p of products) {
     const pid = run('INSERT INTO products (part, name, maker, info, price, oe, alt, universal, listed, import_id) VALUES (?, ?, ?, ?, ?, ?, ?, ?, 1, ?)', p.part, p.name, p.maker, p.info, p.price, fit300(p.oe), fit300(p.alt), p.universal, id);
     for (const f of p.fits) run('INSERT INTO fitments (product_id, model_id, y1, y2, variant, sure) VALUES (?, ?, ?, ?, ?, ?)', pid, f.g.id, f.y1, f.y2, f.variant, f.sure);

@@ -5,9 +5,9 @@ import { resolve } from 'node:path';
 import { mkdirSync, writeFileSync } from 'node:fs';
 import { db, dataDir, setting, setSetting, setPassword, checkPassword } from './db.js';
 import { plan, save, undo } from './aktar.js';
-import { partByKey, BODIES } from '../web/src/parts.js';
+import { partByKey, BODIES, FACTS } from '../web/src/parts.js';
 
-const PUBLIC = ['business', 'phone', 'whatsapp', 'address', 'hours', 'price_note'];
+const PUBLIC = ['business', 'phone', 'whatsapp', 'address', 'hours', 'price_note', 'email', 'map', 'instagram', 'notice', 'hide_prices', ...FACTS.flatMap((_f, i) => [`fact${i + 1}`, `fact${i + 1}_text`])];
 const DAY = 864e5, sha = (t) => createHash('sha256').update(t).digest('hex');
 class Bad extends Error { constructor(msg, status = 400) { super(msg); this.status = status; } }
 const text = (v, label, { max = 120, required = false } = {}) => {
@@ -45,13 +45,14 @@ const catalog = () => ({
 });
 app.get('/api/catalog', (q, s) => s.json({ ...catalog(), panel: home(q) }));
 const fitsOf = db.prepare('SELECT model_id, y1, y2, variant, sure FROM fitments WHERE product_id = ? ORDER BY id'), withFits = (p) => ({ ...p, fitments: fitsOf.all(p.id) });
+const visible = (p) => (setting('hide_prices') ? { ...p, price: null } : p); // fiyatlar gizliyse siteye hiç gönderilmez
 // models: kasa numaraları (virgülle). Yıl ve tip elemesini, soru gerekip gerekmediğini de bilen site yapar.
 app.get('/api/products', (q, s) => {
   const ids = [...new Set(String(q.query.models ?? '').split(',').map(Number).filter(Number.isInteger))].slice(0, 30);
   s.json(db.prepare(`SELECT id, name, maker, info, price, oe, alt, image, universal FROM products p WHERE active = 1 AND part = ?
-    AND (universal = 1 OR EXISTS (SELECT 1 FROM fitments WHERE product_id = p.id AND model_id IN (${ids.map(() => '?')}))) ORDER BY price IS NULL, price, id`).all(String(q.query.part ?? ''), ...ids).map(withFits).map((p) => ({ ...p, fitments: p.fitments.filter((f) => ids.includes(f.model_id)) })));
+    AND (universal = 1 OR EXISTS (SELECT 1 FROM fitments WHERE product_id = p.id AND model_id IN (${ids.map(() => '?')}))) ORDER BY price IS NULL, price, id`).all(String(q.query.part ?? ''), ...ids).map(withFits).map(visible).map((p) => ({ ...p, fitments: p.fitments.filter((f) => ids.includes(f.model_id)) })));
 });
-app.get('/api/katalog', (_q, s) => s.json(db.prepare('SELECT id, part, name, maker, info, price, fits, oe, alt, image, universal FROM products WHERE active = 1 AND listed = 1 ORDER BY id').all().map(withFits)));
+app.get('/api/katalog', (_q, s) => s.json(db.prepare('SELECT id, part, name, maker, info, price, fits, oe, alt, image, universal FROM products WHERE active = 1 AND listed = 1 ORDER BY id').all().map(withFits).map(visible)));
 
 const isLocal = (q) => ['127.0.0.1', '::1', '::ffff:127.0.0.1'].includes(q.socket.remoteAddress) && !q.headers['x-forwarded-for'] && !q.headers.forwarded;
 const login = (q, s) => {
@@ -115,11 +116,11 @@ for (const [t, parse] of Object.entries(TABLES)) {
 }
 // Excel aktarımı: save yoksa yalnızca önizleme döner. Kayıtlı ürünler hiçbir zaman değiştirilmez.
 admin.post('/import', (q, s) => {
-  const { rows, part, match, save: write } = q.body ?? {}; if (!Array.isArray(rows) || !rows.length) throw new Bad('Aktarılacak satır yok.'); if (rows.length > 20000) throw new Bad('Tek seferde en fazla 20.000 satır aktarılabilir.');
-  if (rows.some((r) => !r || typeof r !== 'object')) throw new Bad('Satırlar okunamadı.'); let id = null; const o = { rows, part, match: ['oe', 'alt', 'both'].includes(match) ? match : 'oe' };
+  const { rows, part, match, bodies, save: write } = q.body ?? {}; if (!Array.isArray(rows) || !rows.length) throw new Bad('Aktarılacak satır yok.'); if (rows.length > 20000) throw new Bad('Tek seferde en fazla 20.000 satır aktarılabilir.');
+  if (rows.some((r) => !r || typeof r !== 'object')) throw new Bad('Satırlar okunamadı.'); let id = null; const o = { rows, part, match: ['oe', 'alt', 'both'].includes(match) ? match : 'oe', bodies: bodies && typeof bodies === 'object' ? bodies : {} };
   const p = write === true ? atomic(() => { const x = plan(db, o); if (!x.products.length) throw new Bad('Eklenecek yeni ürün yok.'); id = save(db, x); return x; }) : plan(db, o);
   const span = (f) => ({ car: `${f.g.brand.name} ${f.g.name}`, y1: f.y1 ?? f.g.y1, y2: f.y2 ?? f.g.y2, variant: f.variant });
-  s.json({ id, count: p.products.length, same: p.same.length, bad: p.bad.length, notes: p.notes.slice(0, 200), samples: p.products.slice(0, 200).map((x) => ({ n: x.n, part: x.part, name: x.name, oe: x.oe, alt: x.alt, price: x.price, universal: x.universal, fits: x.fits.slice(0, 6).map(span), more: Math.max(0, x.fits.length - 6) })), sameRows: p.same.slice(0, 200), badRows: p.bad.slice(0, 1000), brands: p.fresh.brands.map((b) => b.name), models: p.fresh.models.map((g) => ({ car: `${g.brand.name} ${g.name}`, y1: g.y1, y2: g.y2 })).slice(0, 300), modelCount: p.fresh.models.length });
+  s.json({ id, count: p.products.length, same: p.same.length, bad: p.bad.length, notes: p.notes.slice(0, 200), samples: p.products.slice(0, 200).map((x) => ({ n: x.n, part: x.part, name: x.name, oe: x.oe, alt: x.alt, price: x.price, universal: x.universal, fits: x.fits.slice(0, 6).map(span), more: Math.max(0, x.fits.length - 6) })), sameRows: p.same.slice(0, 200), badRows: p.bad.slice(0, 1000), brands: p.fresh.brands.map((b) => b.name), models: p.fresh.models.map((g) => ({ car: `${g.brand.name} ${g.name}`, y1: g.y1, y2: g.y2, key: g.key, body: g.body })).slice(0, 300), modelCount: p.fresh.models.length });
 });
 admin.delete('/import/:id', (q, s) => { const n = atomic(() => undo(db, Number(q.params.id) || 0)); if (!n) throw new Bad('Geri alınacak aktarım bulunamadı.', 404); s.json({ n }); });
 // Ürün fotoğrafı: içeriğine bakılarak yalnızca JPEG, PNG ve WebP kabul edilir
@@ -128,7 +129,13 @@ admin.post('/images', express.raw({ type: 'image/*', limit: '4mb' }), (q, s) => 
   if (!ext) throw new Bad('Fotoğraf JPEG, PNG veya WebP olmalı.'); const name = `${createHash('sha256').update(b).digest('hex').slice(0, 24)}.${ext}`;
   mkdirSync(images, { recursive: true }); writeFileSync(resolve(images, name), b); s.status(201).json({ image: `/gorsel/${name}` });
 });
-admin.put('/settings', (q, s) => { const v = PUBLIC.map((k) => [k, text(q.body?.[k], 'Alan', { max: 200 })]); for (const [k, x] of v) setSetting(k, x); s.json({ ok: true }); });
+const link3 = (v, label, hosts) => { if (!v) return ''; let u; try { u = new URL(v); } catch { /* aşağıda reddedilir */ } if (u?.protocol !== 'https:' || !hosts.test(u.hostname)) throw new Bad(`${label} geçersiz. Adresi uygulamadaki "Paylaş" düğmesinden kopyalayın.`); return u.href; };
+admin.put('/settings', (q, s) => {
+  const b = q.body ?? {}, v = PUBLIC.filter((k) => b[k] !== undefined).map((k) => [k, text(b[k], 'Alan', { max: k === 'map' ? 1000 : 200 })]), o = Object.fromEntries(v);
+  if (o.email && !/^[^\s@]+@[^\s@]+\.[^\s@]+$/.test(o.email)) throw new Bad('E-posta adresi geçersiz.');
+  for (const x of v) { if (x[0] === 'map') x[1] = link3(x[1], 'Harita bağlantısı', /(^|\.)(google\.[a-z.]+|goo\.gl|yandex\.[a-z.]+|apple\.com)$/); if (x[0] === 'instagram' && x[1]) { const n = /^(?:https?:\/\/)?(?:www\.)?instagram\.com\/([\w.]+)|^@?([\w.]+)$/.exec(x[1]); if (!n) throw new Bad('Instagram kullanıcı adı geçersiz. Örnek: kilinet'); x[1] = n[1] ?? n[2]; } }
+  for (const [k, x] of v) setSetting(k, x); s.json({ ok: true });
+});
 admin.put('/password', (q, s) => { if (!checkPassword(String(q.body?.current ?? '').slice(0, 200))) throw new Bad('Mevcut şifre yanlış.'); setPassword(password(q.body?.password)); login(q, s); });
 app.use('/api/admin', admin);
 app.use('/api', () => { throw new Bad('Bulunamadı.', 404); });
